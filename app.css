@@ -67,8 +67,8 @@ nav.tabbar button{font-size:10px;}
 .campo input.grande{font:600 26px 'IBM Plex Mono',monospace; color:var(--ink); padding:10px 12px;}
 .dos{display:grid; grid-template-columns:1.4fr 1fr; gap:10px;}
 .opciones{display:flex; flex-wrap:wrap; gap:6px;}
-.op{border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:20px; padding:7px 12px; font:600 13px 'Inter',sans-serif; cursor:pointer;}
-.op.act{background:var(--ink); color:var(--gold-soft); border-color:var(--ink);}
+.opc{border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:20px; padding:7px 12px; font:600 13px 'Inter',sans-serif; cursor:pointer;}
+.opc.act{background:var(--ink); color:var(--gold-soft); border-color:var(--ink);}
 .err{color:var(--stamp); font-size:13.5px; min-height:18px;}
 .foto-comp{max-width:100%; border-radius:10px; border:1px solid var(--line); display:block; margin:6px 0;}
 .login,.elegir{max-width:420px; margin:30px auto; text-align:center;}
@@ -78,3 +78,16 @@ nav.tabbar button{font-size:10px;}
 .aviso-modo{font-size:12px; background:#FCF6E9; border:1px dashed var(--gold); color:#7a5a1d; border-radius:10px; padding:7px 10px; margin-bottom:12px;}
 .check-add{display:flex; gap:8px; margin-top:8px;} .check-add input{flex:1; padding:9px 11px; border:1px solid var(--line); border-radius:10px; font:14px 'Inter',sans-serif; background:var(--card);}
 header.pass .eyebrow{padding-right:120px;}
+/* 1.1.0: vuelos, hospedajes y documentos */
+.lapiz{background:rgba(255,255,255,0.14); border:0; border-radius:8px; padding:3px 7px; margin-left:8px; cursor:pointer; font-size:14px;}
+.bpass.pasado{opacity:.55;}
+.prox{background:var(--gold); color:#fff; font:700 10.5px 'IBM Plex Mono',monospace; letter-spacing:2px; text-align:center; padding:3px 0;}
+.stay-card.hosp{margin-bottom:14px;}
+.stay-card.hosp::before{display:none;}
+.stay-card.hosp.pend{background:#FCF6E9; color:var(--ink); border:1.5px dashed var(--gold);}
+.stay-card.hosp.pend .stay-name{color:var(--stamp);} .stay-card.hosp.pend .stay-addr,.stay-card.hosp.pend .stay-extra{color:var(--muted);}
+.stay-card.hosp.pend .stay-inout .k{color:var(--muted);} .stay-card.hosp.pend .stay-inout .v{color:var(--ink);} .stay-card.hosp.pend .lapiz{background:var(--paper-alt);}
+.hosp-acc{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.hosp-acc .btn{background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25); text-decoration:none;}
+.stay-card.hosp.pend .hosp-acc .btn{background:var(--card); color:var(--ink); border-color:var(--line);}
+#vuelosApp .bpass-head .lapiz{background:rgba(255,255,255,0.14);}

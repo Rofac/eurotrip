@@ -317,7 +317,7 @@
     <p class="eyebrow">Boarding · Itinerario de viaje</p>
     <h1 class="title">EuroTrip 2027</h1>
     <p class="dates">24 de enero — 10 de febrero</p>
-    <p class="pax"><b>Pasajeros:</b> Rodrigo Emanuel Pereyra · Mariana Macarena Alegre · Matías Javier Mrenica</p>
+    <p class="pax"><b>Viajan:</b> Rodrigo · Mariana · Matías <span id="faltan"></span></p>
     <div class="route-strip">
       <span>RES</span><span class="arrow">✈</span><span>BUE</span><span class="arrow">✈</span><span>BCN</span><span class="arrow">✈</span><span>ROM</span><span class="arrow">🚆</span><span>VCE</span><span class="arrow">✈</span><span>PAR</span><span class="arrow">🚄</span><span>LON</span><span class="arrow">✈</span><span>BCN</span><span class="arrow">✈</span><span>BUE</span><span class="arrow">✈</span><span>RES</span>
     </div>
@@ -325,207 +325,18 @@
 
   <main>
 
-    <!-- ===================== TAB: RESUMEN ===================== -->
-    <section id="tab-resumen" class="tab-panel active">
-      <h2 class="section-title">Resumen general</h2>
-      <p class="section-sub">17 días · 6 ciudades · toque el resto de las solapas para el detalle.</p>
-      <div class="card" style="padding:4px 16px;">
-        <div class="tl-item"><div class="tl-date">24 ENE<br>dom</div><div class="tl-body"><b>Resistencia → Buenos Aires</b><span>Vuelo AR1741 · 15:25–16:55</span></div></div>
-        <div class="tl-item"><div class="tl-date">25 ENE<br>lun</div><div class="tl-body"><b>Buenos Aires → Barcelona</b><span>Vuelo LEVEL · 11:55 → 04:25 (llega 26/01)</span></div></div>
-        <div class="tl-item"><div class="tl-date">26–29<br>ENE</div><div class="tl-body"><b>Barcelona (llegada)<span class="tl-nights">3 noches</span></b><span>Sagrada Família, Park Güell, Barrio Gótico</span></div></div>
-        <div class="tl-item"><div class="tl-date">29 ENE<br>vie</div><div class="tl-body"><b>Barcelona → Roma</b><span>Vueling VY6000 · 07:15–09:05</span></div></div>
-        <div class="tl-item"><div class="tl-date">29 ENE–<br>1 FEB</div><div class="tl-body"><b>Roma<span class="tl-nights">3 noches</span></b><span>Coliseo, Vaticano, Trastevere, Trevi</span></div></div>
-        <div class="tl-item"><div class="tl-date">1 FEB<br>lun</div><div class="tl-body"><b>Roma → Venecia</b><span>Italo tren 8924 · 06:50–10:55</span></div></div>
-        <div class="tl-item"><div class="tl-date">1(n)–2<br>FEB</div><div class="tl-body"><b>Venecia<span class="tl-nights">1 noche</span></b><span>San Marcos, góndola, Murano</span></div></div>
-        <div class="tl-item"><div class="tl-date">2 FEB<br>mar</div><div class="tl-body"><b>Venecia → París</b><span>easyJet EJU4950 · 20:00–21:50</span></div></div>
-        <div class="tl-item"><div class="tl-date">2–6<br>FEB</div><div class="tl-body"><b>París<span class="tl-nights">4 noches</span></b><span>Montmartre, Torre Eiffel, Louvre</span></div></div>
-        <div class="tl-item"><div class="tl-date">6 FEB<br>sáb</div><div class="tl-body"><b>París → Londres</b><span>Eurostar · Gare du Nord 07:12 → St Pancras 08:30</span></div></div>
-        <div class="tl-item"><div class="tl-date">6–8<br>FEB</div><div class="tl-body"><b>Londres<span class="tl-nights">2 noches</span></b><span>Tower Bridge, Buckingham, Museo Británico</span></div></div>
-        <div class="tl-item"><div class="tl-date">8 FEB<br>lun</div><div class="tl-body"><b>Londres → Barcelona</b><span>Vueling VY7601 · 09:00–12:10</span></div></div>
-        <div class="tl-item"><div class="tl-date">8–9<br>FEB</div><div class="tl-body"><b>Barcelona (cierre)<span class="tl-nights">1 noche</span></b><span>La Boqueria, Poblenou, compras</span></div></div>
-        <div class="tl-item"><div class="tl-date">10 FEB<br>mié</div><div class="tl-body"><b>Barcelona → Buenos Aires</b><span>Vuelo LEVEL · sale 00:30 (madrugada)</span></div></div>
-        <div class="tl-item"><div class="tl-date">10 FEB<br>mié</div><div class="tl-body"><b>Buenos Aires → Resistencia</b><span>Vuelo AR1744 · 18:15–19:50</span></div></div>
-      </div>
-      <div class="footer-note">Deslizá hacia abajo o usá las solapas de abajo para ver reservas, itinerario, checklist y datos útiles.</div>
+    <!-- ===================== TAB: VUELOS Y TRENES (datos en Firebase, editables) ===================== -->
+    <section id="tab-vuelos" class="tab-panel active">
+      <h2 class="section-title">Vuelos y trenes</h2>
+      <p class="section-sub">En orden de salida. Tocá ✏️ para cambiar un horario.</p>
+      <div id="vuelosApp"><div class="card">Cargando…</div></div>
     </section>
 
-    <!-- ===================== TAB: RESERVAS ===================== -->
-    <section id="tab-reservas" class="tab-panel">
-      <h2 class="section-title">Reservas confirmadas</h2>
-      <p class="section-sub">Pasajeros en todos los tramos: Rodrigo · Mariana · Matías.</p>
-
-      <!-- RES -> AEP -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">Aerolíneas Argentinas AR1741</span><span class="bpass-code">FQSIAC</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">RES</div><div class="name">Resistencia</div></div>
-            <div class="bpass-plane">✈</div>
-            <div class="bpass-city right"><div class="code">AEP</div><div class="name">Aeroparque</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Dom 24 ene 2027</span></div>
-            <div><span class="lbl">Horario</span><span class="val">15:25 → 16:55</span></div>
-            <div><span class="lbl">Avión</span><span class="val">Embraer E90</span></div>
-            <div><span class="lbl">Cabina</span><span class="val">Turista</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- AEP -> RES -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">Aerolíneas Argentinas AR1744</span><span class="bpass-code">FQSIAC</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">AEP</div><div class="name">Aeroparque</div></div>
-            <div class="bpass-plane">✈</div>
-            <div class="bpass-city right"><div class="code">RES</div><div class="name">Resistencia</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Mié 10 feb 2027</span></div>
-            <div><span class="lbl">Horario</span><span class="val">18:15 → 19:50</span></div>
-            <div><span class="lbl">Avión</span><span class="val">Embraer E90</span></div>
-            <div><span class="lbl">Cabina</span><span class="val">Turista</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- BUE -> BCN -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">LEVEL</span><span class="bpass-code">J379Y</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">BUE</div><div class="name">Buenos Aires</div></div>
-            <div class="bpass-plane">✈</div>
-            <div class="bpass-city right"><div class="code">BCN</div><div class="name">Barcelona</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Lun 25 ene 2027</span></div>
-            <div><span class="lbl">Horario</span><span class="val">11:55 → 04:25</span></div>
-          </div>
-        </div>
-        <p class="bpass-note">✈ Vuelo overnight — llegan directo el martes 26 muy temprano a Barcelona.</p>
-      </div>
-
-      <!-- BCN -> BUE -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">LEVEL</span><span class="bpass-code">J379Y</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">BCN</div><div class="name">Barcelona</div></div>
-            <div class="bpass-plane">✈</div>
-            <div class="bpass-city right"><div class="code">BUE</div><div class="name">Buenos Aires</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Mar/Mié 9–10 feb</span></div>
-            <div><span class="lbl">Horario</span><span class="val">00:30 → 10:10</span></div>
-          </div>
-        </div>
-        <p class="bpass-note">⚠ Sale pasada la medianoche del 9/02. Hay que estar en el aeropuerto la noche del lunes 9, antes de las 22:00.</p>
-      </div>
-
-      <!-- BCN -> FCO -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">Vueling VY6000</span><span class="bpass-code">PGWTKV</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">BCN</div><div class="name">Barcelona</div></div>
-            <div class="bpass-plane">✈</div>
-            <div class="bpass-city right"><div class="code">FCO</div><div class="name">Roma Fiumicino</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Vie 29 ene 2027</span></div>
-            <div><span class="lbl">Horario</span><span class="val">07:15 → 09:05</span></div>
-            <div><span class="lbl">Tarifa</span><span class="val">Fly Light</span></div>
-            <div><span class="lbl">Tipo</span><span class="val">Directo</span></div>
-          </div>
-        </div>
-        <p class="bpass-note">🔄 Vueling modificó el horario original (07:10→09:00) por este nuevo (07:15→09:05). Solo 5 min de diferencia, sin impacto en el resto del plan.</p>
-      </div>
-
-      <!-- ROMA -> VENECIA pendiente -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">Italo · Treno 8924</span><span class="bpass-code">VKRIFX</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">ROM</div><div class="name">Roma Termini</div></div>
-            <div class="bpass-plane">🚆</div>
-            <div class="bpass-city right"><div class="code">VCE</div><div class="name">Venezia S. Lucia</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Lun 1 feb 2027</span></div>
-            <div><span class="lbl">Horario</span><span class="val">06:50 → 10:55</span></div>
-            <div><span class="lbl">Coche / Asientos</span><span class="val">Coche 7 · asientos 1, 2, 3</span></div>
-            <div><span class="lbl">Ambiente</span><span class="val">Smart</span></div>
-          </div>
-        </div>
-        <p class="bpass-note">🎒 Ambiente Smart: el equipaje debe entrar en 75×53×30 cm. Embarque permitido hasta 2 min antes de la salida. Total pagado: 104,28 € (tarifa Italo Friends).</p>
-      </div>
-
-      <!-- VCE -> ORY -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">easyJet EJU4950</span><span class="bpass-code">KCZ426P</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">VCE</div><div class="name">Venecia Marco Polo</div></div>
-            <div class="bpass-plane">✈</div>
-            <div class="bpass-city right"><div class="code">ORY</div><div class="name">París Orly</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Mar 2 feb 2027</span></div>
-            <div><span class="lbl">Horario</span><span class="val">20:00 → 21:50</span></div>
-            <div><span class="lbl">Equipaje abre</span><span class="val">18:00</span></div>
-            <div><span class="lbl">Equipaje cierra</span><span class="val">19:20</span></div>
-          </div>
-        </div>
-        <p class="bpass-note">✈ Salir hacia el aeropuerto Marco Polo ~17:30. Pago: 133,47€ (Visa).</p>
-      </div>
-
-      <!-- PAR -> LON -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">Eurostar</span><span class="bpass-code">CJ23C4</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">PAR</div><div class="name">Gare du Nord</div></div>
-            <div class="bpass-plane">🚄</div>
-            <div class="bpass-city right"><div class="code">LON</div><div class="name">St Pancras Intl</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Sáb 6 feb 2027</span></div>
-            <div><span class="lbl">Horario</span><span class="val">07:12 → 08:30</span></div>
-            <div><span class="lbl">Duración</span><span class="val">2h 18m</span></div>
-          </div>
-        </div>
-        <p class="bpass-note">🛂 Llegar 45–60 min antes por el control de pasaportes/aduana.</p>
-      </div>
-
-      <!-- LON -> BCN -->
-      <div class="bpass">
-        <div class="bpass-head"><span class="op">Vueling VY7601</span><span class="bpass-code">NM5YMT</span></div>
-        <div class="bpass-body">
-          <div class="bpass-route">
-            <div class="bpass-city"><div class="code">LGW</div><div class="name">Londres Gatwick</div></div>
-            <div class="bpass-plane">✈</div>
-            <div class="bpass-city right"><div class="code">BCN</div><div class="name">Barcelona</div></div>
-          </div>
-          <div class="bpass-perf"></div>
-          <div class="bpass-detail">
-            <div><span class="lbl">Fecha</span><span class="val">Lun 8 feb 2027</span></div>
-            <div><span class="lbl">Horario</span><span class="val">09:00 → 12:10</span></div>
-            <div><span class="lbl">Tarifa</span><span class="val">Fly Light</span></div>
-            <div><span class="lbl">Tipo</span><span class="val">Directo</span></div>
-          </div>
-        </div>
-      </div>
-
+    <!-- ===================== TAB: HOSPEDAJES (Firebase, editables) ===================== -->
+    <section id="tab-hospedajes" class="tab-panel">
+      <h2 class="section-title">Hospedajes</h2>
+      <p class="section-sub">En orden de llegada. Tocá ✏️ para cambiar algo.</p>
+      <div id="hospApp"><div class="card">Cargando…</div></div>
     </section>
 
     <!-- ===================== TAB: ITINERARIO ===================== -->
@@ -626,7 +437,7 @@
       <details class="city">
         <summary><div><div class="city-name">Venecia</div><span class="city-when">Lun 1 (noche) – mar 2 febrero · 1 noche</span></div><span class="chev">▾</span></summary>
         <div class="city-content">
-          <div class="warn-box">🚆 Llegan desde Roma en el Italo 8924, sale 06:50 de Roma Termini y llega 10:55 a Venezia S. Lucia (código VKRIFX, coche 7).</div>
+          <div class="warn-box">🚆 Llegan desde Roma en el Italo 8924, sale 06:50 de Roma Termini y llega 10:55 a Venezia S. Lucia (coche 7).</div>
           <div class="stay-card">
             <p class="stay-eyebrow">Alojamiento</p>
             <p class="stay-name">Locanda Casa Querini</p>
@@ -799,8 +610,15 @@
       <div id="gastosApp"><div class="card">Cargando…</div></div>
     </section>
 
-    <!-- ===================== TAB: CHECKLIST ===================== -->
-    <section id="tab-checklist" class="tab-panel">
+    <!-- ===================== TAB: DOCUMENTOS (Firebase) ===================== -->
+    <section id="tab-docs" class="tab-panel">
+      <h2 class="section-title">Documentos</h2>
+      <p class="section-sub">Pasaportes, tarjetas de embarque y seguros. Se ven aunque no haya señal.</p>
+      <div id="docsApp"><div class="card">Cargando…</div></div>
+    </section>
+
+    <!-- ===================== TAB: MÁS = CHECKLIST + DATOS ===================== -->
+    <section id="tab-mas" class="tab-panel">
       <h2 class="section-title">Checklist pre-viaje</h2>
       <p class="section-sub">Tocá para marcar lo que ya está resuelto.</p>
 
@@ -849,7 +667,7 @@
         <div class="check-item"><input type="checkbox" id="c25"><label for="c25">Torre Eiffel — ticket.toureiffel.paris</label></div>
         <div class="check-item"><input type="checkbox" id="c26"><label for="c26">Museo del Louvre — ticketlouvre.fr</label></div>
         <div class="check-item"><input type="checkbox" id="c27"><label for="c27">London Eye — londoneye.com</label></div>
-        <div class="check-item"><input type="checkbox" id="c28" checked><label for="c28">Tren Roma → Venecia — reservado ✅ (Italo VKRIFX)</label></div>
+        <div class="check-item"><input type="checkbox" id="c28" checked><label for="c28">Tren Roma → Venecia — reservado ✅ (Italo)</label></div>
       </div>
 
       <div class="check-group" id="checkExtras"></div>
@@ -860,11 +678,7 @@
         <div class="check-item"><input type="checkbox" id="c30"><label for="c30">Confirmar traslados a Resistencia y Aeroparque.</label></div>
         <div class="check-item"><input type="checkbox" id="c31"><label for="c31">Avisar a algún familiar el itinerario completo.</label></div>
       </div>
-    </section>
-
-    <!-- ===================== TAB: DATOS ÚTILES ===================== -->
-    <section id="tab-datos" class="tab-panel">
-      <h2 class="section-title">Datos útiles</h2>
+      <h2 class="section-title" style="margin-top:28px">Datos útiles</h2>
 
       <h4 class="mini-title">Monedas</h4>
       <table class="info-table">
@@ -922,19 +736,19 @@
         <li>Londres: contactless del banco u Oyster Card.</li>
       </ul>
 
-      <div class="footer-note">¡Buen viaje! ✈ — Todos los transportes ya están reservados. Solo falta sumar el alojamiento en Barcelona.</div>
+      <div class="footer-note">¡Buen viaje! ✈ — Vuelos, hospedajes y documentos: en sus solapas.</div>
     </section>
 
   </main>
 
   <nav class="tabbar">
     <div class="tabbar-wrap">
-      <button class="active" data-tab="resumen"><span class="ic">🧭</span>Resumen</button>
-      <button data-tab="reservas"><span class="ic">🎫</span>Reservas</button>
+      <button class="active" data-tab="vuelos"><span class="ic">✈️</span>Vuelos</button>
+      <button data-tab="hospedajes"><span class="ic">🏨</span>Hoteles</button>
       <button data-tab="itinerario"><span class="ic">🗺️</span>Itinerario</button>
       <button data-tab="gastos"><span class="ic">💶</span>Gastos</button>
-      <button data-tab="checklist"><span class="ic">✅</span>Checklist</button>
-      <button data-tab="datos"><span class="ic">ℹ️</span>Datos</button>
+      <button data-tab="docs"><span class="ic">🛂</span>Docs</button>
+      <button data-tab="mas"><span class="ic">✅</span>Más</button>
     </div>
   </nav>
 

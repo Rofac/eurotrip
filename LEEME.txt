@@ -1,4 +1,4 @@
-EUROTRIP 2027 · app del viaje (Rodrigo, Mariana y Matías) — versión 1.0.0 (05/12/2026)
+EUROTRIP 2027 · app del viaje (Rodrigo, Mariana y Matías) — versión 1.1.0 (05/12/2026)
 
 QUÉ TIENE
 - Lo mismo que el HTML: Resumen, Reservas, Itinerario, Checklist y Datos útiles.
@@ -39,3 +39,11 @@ ARCHIVOS
 
 PARA CAMBIAR EL ITINERARIO O LAS RESERVAS: se edita index.html como antes y se vuelve a subir. Los gastos no se pierden
 (están en Firebase).
+
+VERSIONES
+- 1.1.0 (05/12/2026): solapas nuevas: ✈ Vuelos (resumen + reservas, en orden y editables), 🏨 Hoteles (en orden, editables,
+  "Cómo llegar" con Google Maps), 🛂 Docs (pasaportes, tarjetas de embarque, seguros, UK ETA: foto o PDF, se ven sin señal),
+  ✅ Más (checklist + datos útiles). Vuelos, hoteles y documentos quedan en Firebase (protegidos); la primera vez se cargan solos.
+  En el HTML público ya no hay códigos de reserva ni apellidos.
+- 1.0.1: "Entrar con Google" con la ventanita (el redirect no anda en github.io).
+- 1.0.0: primera versión con gastos compartidos.

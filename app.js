@@ -1,6 +1,6 @@
 /* EuroTrip 2027 · gastos compartidos entre Rodrigo, Mariana y Matías (Firebase), checklist compartido y "¿quién sos?".
    Las cuentas se llevan POR MONEDA (€, £, US$, $): lo pagado en euros se compensa en euros, etc. Sin tipos de cambio. */
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,7 +45,7 @@ const PREVIOS = [
 ];
 
 /* ---------------- datos: nube (Firebase) o local (para probar) ---------------- */
-const DATOS = { gastos: [], pases: [], checklist: [], extras: [] };
+const DATOS = { gastos: [], pases: [], checklist: [], extras: [], vuelos: [], hospedajes: [], documentos: [], partes: [] };
 let FB = null, MODO = 'local', LISTO = false;
 const nubeConfigurada = () => window.CONFIG && CONFIG.firebase && CONFIG.firebase.apiKey && CONFIG.firebase.apiKey !== 'PEGAR_AQUI';
 const leerLocal = c => { try { return JSON.parse(localStorage.getItem('et_' + c) || '{}'); } catch (e) { return {}; } };
@@ -129,7 +129,7 @@ let DIA = null, VISTA = 'dia';
 function diaInicial() { const h = hoy(); return h < INICIO ? INICIO : h > FIN ? FIN : h; }
 function pintar() {
   if (!LISTO) return;
-  pintarChecklist();
+  pintarChecklist(); pintarVuelos(); pintarHosp(); pintarDocs(); pintarFaltan();
   const box = $('#gastosApp'); if (!box) return;
   if (!quien()) { box.innerHTML = `<div class="card login"><p class="eyebrow" style="color:var(--gold)">Gastos compartidos</p><p>Antes de empezar, elegí quién sos.</p><button class="btn pri" id="gQuien">Elegir</button></div>`; $('#gQuien').onclick = () => elegirQuien(); return; }
   DIA = DIA || diaInicial();
@@ -204,11 +204,11 @@ function formGasto(g = null) {
   let mon = v.moneda, cat = v.categoria || 'otros', pago = v.pago, entre = [...(v.entre || VIAJEROS)];
   abrirModal(g ? 'Gasto' : 'Nuevo gasto', `
     <div class="dos"><div class="campo"><label>Monto</label><input id="fMonto" class="grande" inputmode="decimal" placeholder="0,00" value="${g ? String(g.monto).replace('.', ',') : ''}"></div>
-      <div class="campo"><label>Moneda</label><div class="opciones" id="fMon">${ordenMon.map(m => `<button type="button" class="op ${m === mon ? 'act' : ''}" data-m="${m}">${MON[m]}</button>`).join('')}</div></div></div>
+      <div class="campo"><label>Moneda</label><div class="opciones" id="fMon">${ordenMon.map(m => `<button type="button" class="opc ${m === mon ? 'act' : ''}" data-m="${m}">${MON[m]}</button>`).join('')}</div></div></div>
     <div class="campo"><label>¿Qué fue?</label><input id="fConc" maxlength="80" placeholder="Ej. cena en Trastevere" value="${esc(v.concepto || '')}"></div>
-    <div class="campo"><label>Categoría</label><div class="opciones" id="fCat">${CATS.map(c => `<button type="button" class="op ${c[0] === cat ? 'act' : ''}" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div></div>
-    <div class="campo"><label>¿Quién pagó?</label><div class="opciones" id="fPago">${VIAJEROS.map(n => `<button type="button" class="op ${n === pago ? 'act' : ''}" data-p="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
-    <div class="campo"><label>¿Entre quiénes se divide?</label><div class="opciones" id="fEntre">${VIAJEROS.map(n => `<button type="button" class="op ${entre.includes(n) ? 'act' : ''}" data-e="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    <div class="campo"><label>Categoría</label><div class="opciones" id="fCat">${CATS.map(c => `<button type="button" class="opc ${c[0] === cat ? 'act' : ''}" data-c="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div></div>
+    <div class="campo"><label>¿Quién pagó?</label><div class="opciones" id="fPago">${VIAJEROS.map(n => `<button type="button" class="opc ${n === pago ? 'act' : ''}" data-p="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
+    <div class="campo"><label>¿Entre quiénes se divide?</label><div class="opciones" id="fEntre">${VIAJEROS.map(n => `<button type="button" class="opc ${entre.includes(n) ? 'act' : ''}" data-e="${esc(n)}">${esc(n)}</button>`).join('')}</div>
       <div class="mini" id="fParte" style="margin-top:6px"></div></div>
     <div class="campo"><label>Día</label><input type="date" id="fFecha" value="${v.fecha}"></div>
     <div class="campo"><label>Foto del ticket (opcional)</label><input type="file" id="fFoto" accept="image/*"><div id="fFotoVer"></div></div>
@@ -230,12 +230,12 @@ function formGasto(g = null) {
        cerrarModal(); DIA = fecha; if (VISTA === 'previos') VISTA = 'dia'; pintar(); toast(g ? 'Gasto guardado' : `Anotado: ${fmt(monto, mon)}`);
      } }]);
   const parte = () => { const m = parseMonto($('#fMonto').value); $('#fParte').textContent = m > 0 && entre.length ? `${fmt(m / entre.length, mon)} cada uno` : ''; };
-  $$('#fMon [data-m]').forEach(b => b.onclick = () => { mon = b.dataset.m; $$('#fMon .op').forEach(x => x.classList.toggle('act', x === b)); parte(); });
-  $$('#fCat [data-c]').forEach(b => b.onclick = () => { cat = b.dataset.c; $$('#fCat .op').forEach(x => x.classList.toggle('act', x === b)); });
-  $$('#fPago [data-p]').forEach(b => b.onclick = () => { pago = b.dataset.p; $$('#fPago .op').forEach(x => x.classList.toggle('act', x === b)); });
+  $$('#fMon [data-m]').forEach(b => b.onclick = () => { mon = b.dataset.m; $$('#fMon .opc').forEach(x => x.classList.toggle('act', x === b)); parte(); });
+  $$('#fCat [data-c]').forEach(b => b.onclick = () => { cat = b.dataset.c; $$('#fCat .opc').forEach(x => x.classList.toggle('act', x === b)); });
+  $$('#fPago [data-p]').forEach(b => b.onclick = () => { pago = b.dataset.p; $$('#fPago .opc').forEach(x => x.classList.toggle('act', x === b)); });
   $$('#fEntre [data-e]').forEach(b => b.onclick = () => { const n = b.dataset.e; entre = entre.includes(n) ? entre.filter(x => x !== n) : [...entre, n]; b.classList.toggle('act', entre.includes(n)); parte(); });
   $('#fMonto').oninput = parte; parte();
-  $('#fFecha').onchange = e => { if (!g && e.target.value) { mon = monedaDe(e.target.value); $$('#fMon .op').forEach(x => x.classList.toggle('act', x.dataset.m === mon)); parte(); } };
+  $('#fFecha').onchange = e => { if (!g && e.target.value) { mon = monedaDe(e.target.value); $$('#fMon .opc').forEach(x => x.classList.toggle('act', x.dataset.m === mon)); parte(); } };
   if (g && g.foto_id) leerUno('fotos', g.foto_id).then(f => { if (f && $('#fFotoVer')) $('#fFotoVer').innerHTML = `<img class="foto-comp" src="${f.data}" alt="Ticket">`; }).catch(() => {});
   if (!g) setTimeout(() => $('#fMonto') && $('#fMonto').focus(), 80);
 }
@@ -272,7 +272,7 @@ function borrarPase(p) {
 let CHK_ENLAZADO = false;
 function pintarChecklist() {
   const est = (DATOS.checklist.find(d => d.id === 'estado') || {});
-  $$('#tab-checklist .check-item input[type=checkbox]').forEach(cb => { if (!cb.dataset.extra && cb.id in est) cb.checked = !!est[cb.id]; });
+  $$('#tab-mas .check-item input[type=checkbox]').forEach(cb => { if (!cb.dataset.extra && cb.id in est) cb.checked = !!est[cb.id]; });
   const box = $('#checkExtras');
   if (box) {
     box.innerHTML = `<h3>Agregado por ustedes</h3>${DATOS.extras.slice().sort((a, b) => (a.creado || '').localeCompare(b.creado || '')).map(x =>
@@ -285,7 +285,7 @@ function pintarChecklist() {
   }
   if (!CHK_ENLAZADO) {
     CHK_ENLAZADO = true;
-    $$('#tab-checklist .check-item input[type=checkbox]').forEach(cb => { if (!cb.dataset.extra) cb.addEventListener('change', () => cambiar('checklist', 'estado', { [cb.id]: cb.checked })); });
+    $$('#tab-mas .check-item input[type=checkbox]').forEach(cb => { if (!cb.dataset.extra) cb.addEventListener('change', () => cambiar('checklist', 'estado', { [cb.id]: cb.checked })); });
   }
 }
 
@@ -306,11 +306,251 @@ function cerrarModal() { $('#modal').hidden = true; $('#mCuerpo').innerHTML = ''
 $('#mX').onclick = cerrarModal;
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') cerrarModal(); });
 
+/* ================= VUELOS, HOSPEDAJES Y DOCUMENTOS (1.1.0) =================
+   Se guardan en Firebase (protegido con la cuenta del viaje) y se pueden editar. La primera vez se cargan solos. */
+const SEM_VUELOS = [
+  ['v01', { tipo: 'avion', empresa: 'Aerolíneas Argentinas AR1741', codigo: 'FQSIAC', desde: 'RES', desde_nom: 'Resistencia', hasta: 'AEP', hasta_nom: 'Aeroparque', fecha: '2027-01-24', sale: '15:25', llega: '16:55', detalles: 'Avión: Embraer E90\nCabina: Turista', nota: '' }],
+  ['v02', { tipo: 'avion', empresa: 'LEVEL', codigo: 'J379Y', desde: 'EZE', desde_nom: 'Buenos Aires', hasta: 'BCN', hasta_nom: 'Barcelona', fecha: '2027-01-25', sale: '11:55', llega: '04:25', llega_fecha: '2027-01-26', detalles: '', nota: 'Vuelo de noche: llegan el martes 26 muy temprano a Barcelona.' }],
+  ['v03', { tipo: 'avion', empresa: 'Vueling VY6000', codigo: 'PGWTKV', desde: 'BCN', desde_nom: 'Barcelona', hasta: 'FCO', hasta_nom: 'Roma Fiumicino', fecha: '2027-01-29', sale: '07:15', llega: '09:05', detalles: 'Tarifa: Fly Light\nTipo: Directo', nota: 'Vueling cambió el horario original (07:10 → 09:00) por este.' }],
+  ['v04', { tipo: 'tren', empresa: 'Italo · Treno 8924', codigo: 'VKRIFX', desde: 'ROM', desde_nom: 'Roma Termini', hasta: 'VCE', hasta_nom: 'Venezia S. Lucia', fecha: '2027-02-01', sale: '06:50', llega: '10:55', detalles: 'Coche / asientos: Coche 7 · asientos 1, 2, 3\nAmbiente: Smart', nota: 'Ambiente Smart: el equipaje tiene que entrar en 75×53×30 cm. Embarque hasta 2 min antes. Pagado: 104,28 €.' }],
+  ['v05', { tipo: 'avion', empresa: 'easyJet EJU4950', codigo: 'KCZ426P', desde: 'VCE', desde_nom: 'Venecia Marco Polo', hasta: 'ORY', hasta_nom: 'París Orly', fecha: '2027-02-02', sale: '20:00', llega: '21:50', detalles: 'Equipaje abre: 18:00\nEquipaje cierra: 19:20', nota: 'Salir hacia el aeropuerto ~17:30. Pagado: 133,47 € (Visa).' }],
+  ['v06', { tipo: 'tren', empresa: 'Eurostar', codigo: 'CJ23C4', desde: 'PAR', desde_nom: 'Gare du Nord', hasta: 'LON', hasta_nom: 'St Pancras Intl', fecha: '2027-02-06', sale: '07:12', llega: '08:30', detalles: 'Duración: 2h 18m (Londres tiene 1 hora menos)', nota: 'Llegar 45–60 min antes por el control de pasaportes.' }],
+  ['v07', { tipo: 'avion', empresa: 'Vueling VY7601', codigo: 'NM5YMT', desde: 'LGW', desde_nom: 'Londres Gatwick', hasta: 'BCN', hasta_nom: 'Barcelona', fecha: '2027-02-08', sale: '09:00', llega: '12:10', detalles: 'Tarifa: Fly Light\nTipo: Directo', nota: '' }],
+  ['v08', { tipo: 'avion', empresa: 'LEVEL', codigo: 'J379Y', desde: 'BCN', desde_nom: 'Barcelona', hasta: 'EZE', hasta_nom: 'Buenos Aires', fecha: '2027-02-10', sale: '00:30', llega: '10:10', detalles: '', nota: 'Sale pasada la medianoche del lunes 9: estar en el aeropuerto el 9 antes de las 22:00.' }],
+  ['v09', { tipo: 'avion', empresa: 'Aerolíneas Argentinas AR1744', codigo: 'FQSIAC', desde: 'AEP', desde_nom: 'Aeroparque', hasta: 'RES', hasta_nom: 'Resistencia', fecha: '2027-02-10', sale: '18:15', llega: '19:50', detalles: 'Avión: Embraer E90\nCabina: Turista', nota: '' }],
+];
+const SEM_HOSP = [
+  ['h01', { nombre: '', ciudad: 'Buenos Aires', direccion: '', entrada: '2027-01-24', entrada_hora: '', salida: '2027-01-25', salida_hora: '', habitacion: '', precio: '', codigo: '', nota: 'Pendiente: noche del domingo 24 antes del vuelo a Barcelona.', pendiente: true }],
+  ['h02', { nombre: '', ciudad: 'Barcelona (llegada)', direccion: '', entrada: '2027-01-26', entrada_hora: '', salida: '2027-01-29', salida_hora: '', habitacion: '', precio: '', codigo: '', nota: 'Pendiente de reservar. Salida el viernes 29 temprano (vuelo 07:15).', pendiente: true }],
+  ['h03', { nombre: 'Monti First', ciudad: 'Roma', direccion: 'Via della Consulta, 1b, Roma', entrada: '2027-01-29', entrada_hora: '14:00', salida: '2027-02-01', salida_hora: '11:00', habitacion: 'Habitación triple', precio: 'US$ 384,90 (total)', codigo: '', nota: 'El lunes 1/02 salen 06:50 en el Italo desde Roma Termini.' }],
+  ['h04', { nombre: 'Locanda Casa Querini', ciudad: 'Venecia', direccion: 'Campo San Giovanni Novo 4388, Castello, 30122 Venecia', entrada: '2027-02-01', entrada_hora: '13:00–14:00', salida: '2027-02-02', salida_hora: '08:00–10:30', habitacion: 'Doble Familiar, 3 adultos', precio: 'US$ 162,89 (total)', codigo: '', nota: '' }],
+  ['h05', { nombre: 'Hotel Riviera Opera Cadet', ciudad: 'París', direccion: '6 Rue de Turgot, 75009 París', telefono: '+33 1 48 78 57 24', entrada: '2027-02-02', entrada_hora: '15:00–00:00', salida: '2027-02-06', salida_hora: 'hasta 12:00', habitacion: 'Habitación triple', precio: '€ 463,60 (Booking)', codigo: '', nota: 'WiFi gratis, sin parking. Llegan 21:50 a Orly.' }],
+  ['h06', { nombre: 'Morgan Hotel', ciudad: 'Londres', direccion: '24 Bloomsbury Street, Londres', entrada: '2027-02-06', entrada_hora: '14:00', salida: '2027-02-08', salida_hora: '11:00', habitacion: 'Habitación triple', precio: 'US$ 427,68 (total)', codigo: '', nota: 'El lunes 8 vuelan desde Gatwick 09:00.' }],
+  ['h07', { nombre: 'Sercotel Amister Art Hotel', ciudad: 'Barcelona (cierre)', direccion: 'Avinguda de Roma, 93, Eixample, 08029 Barcelona', entrada: '2027-02-08', entrada_hora: 'desde 14:00', salida: '2027-02-09', salida_hora: 'hasta 12:00', habitacion: 'Doble clásica con cama supletoria, 3 adultos', precio: 'US$ 174,36 (total)', codigo: '', nota: 'El vuelo de vuelta sale 00:30 del 10: estar en el aeropuerto antes de las 22:00 del 9.' }],
+];
+async function sembrar() {
+  try {
+    if (MODO === 'local') { if (localStorage.getItem('et_sembrado')) return; }
+    else { const s = await FB.fs.getDocFromServer(FB.fs.doc(FB.db, 'config', 'semilla')); if (s.exists()) return; }
+    for (const [id, d] of SEM_VUELOS) await cambiar('vuelos', id, { ...d, creado: new Date().toISOString() });
+    for (const [id, d] of SEM_HOSP) await cambiar('hospedajes', id, { ...d, creado: new Date().toISOString() });
+    if (MODO === 'local') localStorage.setItem('et_sembrado', '1'); else await cambiar('config', 'semilla', { fecha: new Date().toISOString(), por: quien() || '' });
+  } catch (e) { /* sin señal: se intenta la próxima vez */ }
+}
+const ordenV = (a, b) => (a.fecha || '').localeCompare(b.fecha || '') || (a.sale || '').localeCompare(b.sale || '');
+const ahoraTxt = () => { const d = new Date(); return `${iso(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const fechaLarga = f => { const d = new Date(f + 'T12:00:00'); return `${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`; };
+function pintarFaltan() {
+  const el = $('#faltan'); if (!el) return;
+  const d = Math.round((new Date(INICIO + 'T12:00:00') - new Date(hoy() + 'T12:00:00')) / 86400000);
+  el.textContent = d > 1 ? `· faltan ${d} días ✈` : d === 1 ? '· ¡mañana viajan! ✈' : d === 0 ? '· ¡hoy viajan! ✈' : '';
+}
+function pintarVuelos() {
+  const box = $('#vuelosApp'); if (!box || !LISTO) return;
+  const vs = DATOS.vuelos.slice().sort(ordenV), ya = ahoraTxt();
+  const prox = vs.find(v => `${v.llega_fecha || v.fecha} ${v.llega || '23:59'}` >= ya);
+  box.innerHTML = vs.map(v => {
+    const pasado = `${v.llega_fecha || v.fecha} ${v.llega || '23:59'}` < ya, esProx = prox && v.id === prox.id;
+    const det = String(v.detalles || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf(':'); return i > 0 ? [l.slice(0, i), l.slice(i + 1).trim()] : ['', l]; });
+    const nEmb = DATOS.documentos.filter(d => d.vuelo_id === v.id).length;
+    return `<div class="bpass ${pasado ? 'pasado' : ''}">
+      <div class="bpass-head"><span class="op">${esc(v.empresa || '')}</span><span>${v.codigo ? `<span class="bpass-code">${esc(v.codigo)}</span>` : ''}<button class="lapiz" data-ev="${v.id}" title="Modificar">✏️</button></span></div>
+      ${esProx ? '<div class="prox">PRÓXIMO</div>' : ''}
+      <div class="bpass-body">
+        <div class="bpass-route"><div class="bpass-city"><div class="code">${esc(v.desde || '')}</div><div class="name">${esc(v.desde_nom || '')}</div></div>
+          <div class="bpass-plane">${v.tipo === 'tren' ? '🚆' : '✈'}</div>
+          <div class="bpass-city right"><div class="code">${esc(v.hasta || '')}</div><div class="name">${esc(v.hasta_nom || '')}</div></div></div>
+        <div class="bpass-perf"></div>
+        <div class="bpass-detail">
+          <div><span class="lbl">Fecha</span><span class="val">${v.fecha ? fechaLarga(v.fecha) : '—'}</span></div>
+          <div><span class="lbl">Horario</span><span class="val">${esc(v.sale || '')} → ${esc(v.llega || '')}${v.llega_fecha && v.llega_fecha !== v.fecha ? ` <small>(${fechaTxt(v.llega_fecha)})</small>` : ''}</span></div>
+          ${det.map(([k, x]) => `<div><span class="lbl">${esc(k || 'Dato')}</span><span class="val">${esc(x)}</span></div>`).join('')}
+        </div>
+        ${nEmb ? `<button class="btn chico" data-embarques="${v.id}" style="margin:0 0 12px">🎫 Tarjetas de embarque (${nEmb})</button>` : ''}
+      </div>
+      ${v.nota ? `<p class="bpass-note">${esc(v.nota)}</p>` : ''}</div>`;
+  }).join('') + '<button class="btn" id="vAgregar" style="width:100%">＋ Agregar vuelo o tren</button>';
+  $$('[data-ev]', box).forEach(b => b.onclick = () => formVuelo(DATOS.vuelos.find(v => v.id === b.dataset.ev)));
+  $$('[data-embarques]', box).forEach(b => b.onclick = () => { FILTRO_DOC = { persona: 'Todos', vuelo: b.dataset.embarques }; irTab('docs'); });
+  $('#vAgregar').onclick = () => formVuelo();
+}
+function campoH(id, lab, val, tipo = 'text', extra = '') { return `<div class="campo"><label for="${id}">${lab}</label><input id="${id}" type="${tipo}" value="${esc(val ?? '')}" ${extra}></div>`; }
+function formVuelo(v = null) {
+  const x = v || { tipo: 'avion', fecha: '', detalles: '' };
+  abrirModal(v ? 'Modificar ' + (x.tipo === 'tren' ? 'tren' : 'vuelo') : 'Agregar vuelo o tren', `
+    <div class="campo"><label>Tipo</label><div class="opciones" id="vTipo">${[['avion', '✈ Avión'], ['tren', '🚆 Tren']].map(([k, t]) => `<button type="button" class="opc ${x.tipo === k ? 'act' : ''}" data-t="${k}">${t}</button>`).join('')}</div></div>
+    <div class="dos">${campoH('vEmp', 'Empresa y número', x.empresa, 'text', 'placeholder="Ej. Vueling VY6000"')}${campoH('vCod', 'Código de reserva', x.codigo)}</div>
+    <div class="dos">${campoH('vDes', 'Sale de (código)', x.desde, 'text', 'placeholder="BCN" maxlength="5"')}${campoH('vDesN', 'Nombre', x.desde_nom)}</div>
+    <div class="dos">${campoH('vHas', 'Llega a (código)', x.hasta, 'text', 'placeholder="FCO" maxlength="5"')}${campoH('vHasN', 'Nombre', x.hasta_nom)}</div>
+    <div class="dos">${campoH('vFecha', 'Día de salida', x.fecha, 'date')}${campoH('vSale', 'Sale', x.sale, 'time')}</div>
+    <div class="dos">${campoH('vLlega', 'Llega', x.llega, 'time')}${campoH('vLlegaF', 'Día de llegada (si es otro)', x.llega_fecha, 'date')}</div>
+    <div class="campo"><label for="vDet">Otros datos (uno por renglón, "Dato: valor")</label><textarea id="vDet" rows="3" placeholder="Tarifa: Fly Light&#10;Asientos: 12A, 12B, 12C">${esc(x.detalles || '')}</textarea></div>
+    <div class="campo"><label for="vNota">Nota</label><textarea id="vNota" rows="2">${esc(x.nota || '')}</textarea></div>
+    <div class="err" id="mErr"></div>`,
+  [...(v ? [{ t: 'Borrar', c: 'rojo', izq: true, f: async () => { if (!confirm('¿Borrar este ' + (x.tipo === 'tren' ? 'tren' : 'vuelo') + '?')) return; await borrar('vuelos', v.id); cerrarModal(); toast('Borrado'); } }] : []),
+   { t: 'Cancelar', f: () => cerrarModal() },
+   { t: 'Guardar', c: 'oro', f: async () => {
+     const d = { tipo: $('#vTipo .opc.act').dataset.t, empresa: $('#vEmp').value.trim(), codigo: $('#vCod').value.trim().toUpperCase(), desde: $('#vDes').value.trim().toUpperCase(), desde_nom: $('#vDesN').value.trim(),
+       hasta: $('#vHas').value.trim().toUpperCase(), hasta_nom: $('#vHasN').value.trim(), fecha: $('#vFecha').value, sale: $('#vSale').value, llega: $('#vLlega').value,
+       llega_fecha: $('#vLlegaF').value && $('#vLlegaF').value !== $('#vFecha').value ? $('#vLlegaF').value : '', detalles: $('#vDet').value.trim(), nota: $('#vNota').value.trim(),
+       actualizado: new Date().toISOString(), actualizado_por: quien() };
+     if (!d.empresa) { $('#mErr').textContent = 'Poné la empresa (ej. Vueling VY6000).'; return; }
+     if (!d.fecha) { $('#mErr').textContent = 'Poné el día de salida.'; return; }
+     if (v) await cambiar('vuelos', v.id, d); else await alta('vuelos', { ...d, creado: new Date().toISOString() });
+     cerrarModal(); toast(v ? 'Guardado: lo ven los tres' : 'Agregado');
+   } }]);
+  $$('#vTipo .opc').forEach(b => b.onclick = () => $$('#vTipo .opc').forEach(z => z.classList.toggle('act', z === b)));
+}
+const noches = h => h.entrada && h.salida ? Math.round((new Date(h.salida + 'T12:00:00') - new Date(h.entrada + 'T12:00:00')) / 86400000) : 0;
+function pintarHosp() {
+  const box = $('#hospApp'); if (!box || !LISTO) return;
+  const hs = DATOS.hospedajes.slice().sort((a, b) => (a.entrada || '').localeCompare(b.entrada || '')), h0 = hoy();
+  box.innerHTML = hs.map(h => {
+    const n = noches(h), ahora = h.entrada <= h0 && h0 < h.salida;
+    const maps = h.direccion ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((h.nombre ? h.nombre + ', ' : '') + h.direccion)}` : '';
+    return `<div class="stay-card hosp ${h.pendiente ? 'pend' : ''}">
+      <button class="lapiz" data-eh="${h.id}" title="Modificar" style="position:absolute;right:10px;top:10px">✏️</button>
+      <p class="stay-eyebrow">${esc(h.ciudad || '')}${n ? ` · ${n} ${n === 1 ? 'noche' : 'noches'}` : ''}${ahora ? ' · <b style="color:#fff">ESTÁN ACÁ</b>' : ''}</p>
+      <p class="stay-name">${h.pendiente && !h.nombre ? 'Falta reservar' : esc(h.nombre || '—')}</p>
+      ${h.direccion ? `<p class="stay-addr">📍 ${esc(h.direccion)}${h.habitacion ? ' — ' + esc(h.habitacion) : ''}</p>` : (h.habitacion ? `<p class="stay-addr">${esc(h.habitacion)}</p>` : '')}
+      <div class="stay-inout">
+        <div><span class="k">Entrada</span><span class="v">${h.entrada ? fechaTxt(h.entrada) : '—'}${h.entrada_hora ? ' · ' + esc(h.entrada_hora) : ''}</span></div>
+        <div><span class="k">Salida</span><span class="v">${h.salida ? fechaTxt(h.salida) : '—'}${h.salida_hora ? ' · ' + esc(h.salida_hora) : ''}</span></div>
+      </div>
+      ${h.precio || h.codigo || h.telefono ? `<p class="stay-extra">${[h.precio, h.codigo ? 'Reserva ' + h.codigo : '', h.telefono ? '☎ ' + h.telefono : ''].filter(Boolean).map(esc).join(' · ')}</p>` : ''}
+      ${h.nota ? `<p class="stay-extra">${esc(h.nota)}</p>` : ''}
+      <div class="hosp-acc">${maps ? `<a class="btn chico" href="${maps}" target="_blank" rel="noopener">🗺 Cómo llegar</a>` : ''}${h.telefono ? `<a class="btn chico" href="tel:${esc(h.telefono.replace(/\s/g, ''))}">☎ Llamar</a>` : ''}</div>
+    </div>`;
+  }).join('') + '<button class="btn" id="hAgregar" style="width:100%">＋ Agregar hospedaje</button>';
+  $$('[data-eh]', box).forEach(b => b.onclick = () => formHosp(DATOS.hospedajes.find(h => h.id === b.dataset.eh)));
+  $('#hAgregar').onclick = () => formHosp();
+}
+function formHosp(h = null) {
+  const x = h || {};
+  abrirModal(h ? 'Modificar hospedaje' : 'Agregar hospedaje', `
+    <div class="dos">${campoH('hNom', 'Nombre del hotel', x.nombre)}${campoH('hCiu', 'Ciudad', x.ciudad)}</div>
+    ${campoH('hDir', 'Dirección', x.direccion)}
+    <div class="dos">${campoH('hEnt', 'Entrada (día)', x.entrada, 'date')}${campoH('hEntH', 'Hora de entrada', x.entrada_hora, 'text', 'placeholder="14:00"')}</div>
+    <div class="dos">${campoH('hSal', 'Salida (día)', x.salida, 'date')}${campoH('hSalH', 'Hora de salida', x.salida_hora, 'text', 'placeholder="11:00"')}</div>
+    <div class="dos">${campoH('hHab', 'Habitación', x.habitacion)}${campoH('hPre', 'Precio', x.precio, 'text', 'placeholder="€ 300 (total)"')}</div>
+    <div class="dos">${campoH('hCod', 'Código de reserva', x.codigo)}${campoH('hTel', 'Teléfono', x.telefono, 'tel')}</div>
+    <div class="campo"><label for="hNota">Nota</label><textarea id="hNota" rows="2">${esc(x.nota || '')}</textarea></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="hPend" ${x.pendiente ? 'checked' : ''}> Todavía falta reservar</label>
+    <div class="err" id="mErr"></div>`,
+  [...(h ? [{ t: 'Borrar', c: 'rojo', izq: true, f: async () => { if (!confirm('¿Borrar este hospedaje?')) return; await borrar('hospedajes', h.id); cerrarModal(); toast('Borrado'); } }] : []),
+   { t: 'Cancelar', f: () => cerrarModal() },
+   { t: 'Guardar', c: 'oro', f: async () => {
+     const d = { nombre: $('#hNom').value.trim(), ciudad: $('#hCiu').value.trim(), direccion: $('#hDir').value.trim(), entrada: $('#hEnt').value, entrada_hora: $('#hEntH').value.trim(),
+       salida: $('#hSal').value, salida_hora: $('#hSalH').value.trim(), habitacion: $('#hHab').value.trim(), precio: $('#hPre').value.trim(), codigo: $('#hCod').value.trim(),
+       telefono: $('#hTel').value.trim(), nota: $('#hNota').value.trim(), pendiente: $('#hPend').checked, actualizado: new Date().toISOString(), actualizado_por: quien() };
+     if (!d.ciudad && !d.nombre) { $('#mErr').textContent = 'Poné al menos la ciudad.'; return; }
+     if (!d.entrada || !d.salida) { $('#mErr').textContent = 'Poné el día de entrada y de salida.'; return; }
+     if (d.salida <= d.entrada) { $('#mErr').textContent = 'La salida tiene que ser después de la entrada.'; return; }
+     if (h) await cambiar('hospedajes', h.id, d); else await alta('hospedajes', { ...d, creado: new Date().toISOString() });
+     cerrarModal(); toast('Guardado: lo ven los tres');
+   } }]);
+  $('#hNom').oninput = () => { if ($('#hNom').value.trim()) $('#hPend').checked = false; };
+}
+
+/* --- documentos: pasaportes, tarjetas de embarque, seguros… (foto o PDF, en partes de 700 KB porque Firestore acepta hasta 1 MB por documento) --- */
+const TIPOS_DOC = [['pasaporte', '🛂', 'Pasaporte'], ['embarque', '🎫', 'Tarjeta de embarque'], ['seguro', '🩺', 'Seguro de viaje'], ['eta', '🇬🇧', 'UK ETA'], ['reserva', '📄', 'Reserva / voucher'], ['otro', '📎', 'Otro']];
+const tipoDoc = k => TIPOS_DOC.find(t => t[0] === k) || TIPOS_DOC[TIPOS_DOC.length - 1];
+let FILTRO_DOC = { persona: 'Todos', vuelo: '' };
+const PARTE = 700000;
+function pintarDocs() {
+  const box = $('#docsApp'); if (!box || !LISTO) return;
+  const f = FILTRO_DOC, vs = DATOS.vuelos.slice().sort(ordenV);
+  let ds = DATOS.documentos.filter(d => f.persona === 'Todos' || d.persona === f.persona || d.persona === 'Los tres');
+  if (f.vuelo) ds = ds.filter(d => d.vuelo_id === f.vuelo);
+  const vNom = id => { const v = DATOS.vuelos.find(x => x.id === id); return v ? `${v.desde}→${v.hasta} · ${fechaTxt(v.fecha)}` : ''; };
+  const completo = d => DATOS.partes.filter(p => p.doc_id === d.id).length >= (d.partes || 1);
+  box.innerHTML = `<div class="vista-chips">${['Todos', ...VIAJEROS].map(n => `<button class="vchip ${f.persona === n ? 'act' : ''}" data-dp="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    ${f.vuelo ? `<div class="ok-box">Tarjetas de embarque de <b>${esc(vNom(f.vuelo))}</b> · <a href="#" id="dVerTodo">ver todo</a></div>` : ''}
+    ${TIPOS_DOC.map(t => { const g = ds.filter(d => (d.tipo || 'otro') === t[0]); if (!g.length) return ''; return `<div class="card"><h3 class="ct">${t[1]} ${t[2]}</h3>
+      ${g.sort((a, b) => (a.persona || '').localeCompare(b.persona || '') || (a.creado || '').localeCompare(b.creado || '')).map(d => `<div class="gasto" data-doc="${d.id}"><div class="cat">${d.mime === 'application/pdf' ? '📄' : '🖼️'}</div>
+        <div class="m"><b>${esc(d.titulo || t[2])}</b><small>${esc(d.persona || '')}${d.vuelo_id ? ' · ' + esc(vNom(d.vuelo_id)) : ''}${d.vence ? ' · vence ' + esc(fecha2(d.vence)) : ''}${completo(d) ? '' : ' · ⏳ bajando…'}</small></div><span class="monto">Ver ›</span></div>`).join('')}</div>`; }).join('')
+      || '<div class="card"><div class="vacio">Todavía no hay documentos cargados. Tocá "＋ Documento" y sacale una foto o elegí el PDF.</div></div>'}
+    <p class="mini">Se guardan en la base del viaje (sólo entra la cuenta de Google del viaje) y quedan en el celular para verlos sin señal.</p>
+    <button class="fab" id="dNuevo">＋ Documento</button>`;
+  $$('[data-dp]', box).forEach(b => b.onclick = () => { FILTRO_DOC = { persona: b.dataset.dp, vuelo: '' }; pintarDocs(); });
+  if ($('#dVerTodo')) $('#dVerTodo').onclick = e => { e.preventDefault(); FILTRO_DOC = { persona: 'Todos', vuelo: '' }; pintarDocs(); };
+  $$('[data-doc]', box).forEach(r => r.onclick = () => verDoc(DATOS.documentos.find(d => d.id === r.dataset.doc)));
+  $('#dNuevo').onclick = () => formDoc();
+}
+const fecha2 = f => f ? f.split('-').reverse().join('/') : '';
+function datosDoc(d) { const ps = DATOS.partes.filter(p => p.doc_id === d.id).sort((a, b) => a.n - b.n); return ps.length >= (d.partes || 1) ? ps.map(p => p.data).join('') : ''; }
+function verDoc(d) {
+  if (!d) return;
+  const data = datosDoc(d), t = tipoDoc(d.tipo);
+  abrirModal(d.titulo || t[2], `<p class="mini" style="margin-top:0">${t[1]} ${t[2]} · ${esc(d.persona || '')}${d.vence ? ' · vence ' + esc(fecha2(d.vence)) : ''}${d.nota ? '<br>' + esc(d.nota) : ''}</p>
+    ${!data ? '<div class="vacio">Todavía se está bajando (necesita señal la primera vez). Probá en un ratito.</div>'
+      : d.mime === 'application/pdf' ? '<div class="acciones"><button class="btn pri" id="dAbrirPdf">📄 Abrir el PDF</button></div>'
+      : `<img class="foto-comp" src="${data}" alt="${esc(d.titulo || '')}" style="width:100%">`}`,
+  [{ t: 'Borrar', c: 'rojo', izq: true, f: async () => { if (!confirm('¿Borrar este documento?')) return; for (const p of DATOS.partes.filter(p => p.doc_id === d.id)) await borrar('partes', p.id); await borrar('documentos', d.id); cerrarModal(); toast('Borrado'); } },
+   { t: 'Modificar', f: () => formDoc(d) }, { t: 'Cerrar', c: 'pri', f: () => cerrarModal() }]);
+  if ($('#dAbrirPdf')) $('#dAbrirPdf').onclick = async () => { const b = await (await fetch(data)).blob(); window.open(URL.createObjectURL(b), '_blank'); };
+}
+async function leerArchivo(file) {
+  if (file.type === 'application/pdf') {
+    if (file.size > 4500000) throw new Error('El PDF es muy grande (más de 4,5 MB). Sacale una captura de pantalla y subí la foto.');
+    return { mime: 'application/pdf', data: await new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => mal(new Error('No se pudo leer el archivo')); r.readAsDataURL(file); }) };
+  }
+  const url = URL.createObjectURL(file);
+  try {   // fotos: se achican pero con buena calidad (para que se lea el código QR de la tarjeta de embarque)
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error('Esa imagen no se puede abrir')); i.src = url; });
+    let max = 2000, q = 0.86, data = '';
+    for (let k = 0; k < 6; k++) {
+      const e = Math.min(1, max / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * e); cv.height = Math.round(img.height * e);
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+      data = cv.toDataURL('image/jpeg', q); if (data.length < 2000000) break; max = Math.round(max * 0.85); q = Math.max(0.6, q - 0.06);
+    }
+    return { mime: 'image/jpeg', data };
+  } finally { URL.revokeObjectURL(url); }
+}
+function formDoc(d = null) {
+  const x = d || { tipo: 'pasaporte', persona: quien() || 'Los tres' };
+  const vs = DATOS.vuelos.slice().sort(ordenV);
+  abrirModal(d ? 'Modificar documento' : 'Nuevo documento', `
+    <div class="campo"><label>¿Qué es?</label><div class="opciones" id="dTipo">${TIPOS_DOC.map(t => `<button type="button" class="opc ${x.tipo === t[0] ? 'act' : ''}" data-t="${t[0]}">${t[1]} ${t[2]}</button>`).join('')}</div></div>
+    <div class="campo"><label>¿De quién?</label><div class="opciones" id="dPer">${[...VIAJEROS, 'Los tres'].map(n => `<button type="button" class="opc ${x.persona === n ? 'act' : ''}" data-p="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
+    <div class="campo" id="dVueloBox"><label for="dVuelo">Vuelo o tren</label><select id="dVuelo"><option value="">—</option>${vs.map(v => `<option value="${v.id}" ${x.vuelo_id === v.id ? 'selected' : ''}>${esc(fechaTxt(v.fecha))} · ${esc(v.desde)}→${esc(v.hasta)} · ${esc(v.empresa)}</option>`).join('')}</select></div>
+    ${campoH('dTit', 'Nombre (opcional)', x.titulo, 'text', 'placeholder="Ej. Pasaporte Rodrigo, Seguro Assist Card…"')}
+    <div class="dos">${campoH('dVence', 'Vence (opcional)', x.vence, 'date')}<div></div></div>
+    <div class="campo"><label for="dArch">${d ? 'Cambiar el archivo (opcional)' : 'Foto o PDF'}</label><input type="file" id="dArch" accept="image/*,application/pdf"></div>
+    ${campoH('dNota', 'Nota (opcional)', x.nota)}
+    <div class="err" id="mErr"></div>`,
+  [{ t: 'Cancelar', f: () => cerrarModal() }, { t: 'Guardar', c: 'oro', f: async () => {
+    const tipo = $('#dTipo .opc.act').dataset.t, persona = $('#dPer .opc.act').dataset.p, file = $('#dArch').files[0];
+    if (!d && !file) { $('#mErr').textContent = 'Sacale una foto o elegí el PDF.'; return; }
+    const meta = { tipo, persona, vuelo_id: tipo === 'embarque' ? $('#dVuelo').value : '', titulo: $('#dTit').value.trim() || `${tipoDoc(tipo)[2]} ${persona}`, vence: $('#dVence').value, nota: $('#dNota').value.trim(),
+      actualizado: new Date().toISOString(), actualizado_por: quien() };
+    let arch = null;
+    if (file) { $('#mErr').textContent = 'Preparando el archivo…'; try { arch = await leerArchivo(file); } catch (e) { $('#mErr').textContent = e.message; return; } }
+    let id = d && d.id;
+    if (arch) { meta.mime = arch.mime; meta.partes = Math.ceil(arch.data.length / PARTE); meta.tam = arch.data.length; }
+    if (d) await cambiar('documentos', d.id, meta); else id = await alta('documentos', { ...meta, creado: new Date().toISOString(), creado_por: quien() });
+    if (arch) {
+      for (const p of DATOS.partes.filter(p => p.doc_id === id)) await borrar('partes', p.id);
+      for (let i = 0; i < meta.partes; i++) await cambiar('partes', `${id}_${i}`, { doc_id: id, n: i, data: arch.data.slice(i * PARTE, (i + 1) * PARTE) });
+    }
+    cerrarModal(); toast('Guardado ✔');
+  } }]);
+  const vis = () => { $('#dVueloBox').hidden = $('#dTipo .opc.act').dataset.t !== 'embarque'; };
+  $$('#dTipo .opc').forEach(b => b.onclick = () => { $$('#dTipo .opc').forEach(z => z.classList.toggle('act', z === b)); vis(); });
+  $$('#dPer .opc').forEach(b => b.onclick = () => $$('#dPer .opc').forEach(z => z.classList.toggle('act', z === b)));
+  vis();
+}
+function irTab(t) { const b = $(`nav.tabbar button[data-tab="${t}"]`); if (b) b.click(); pintar(); }
+
 /* ---------------- arranque ---------------- */
 function pantallaLogin(msg = '') {
-  $('#gastosApp').innerHTML = `<div class="card login"><p class="eyebrow" style="color:var(--gold)">Gastos compartidos</p>
-    <p>Entrá con la cuenta de Google del viaje (la misma para los tres).</p><button class="btn pri" id="gLogin">Entrar con Google</button><div class="err">${esc(msg)}</div></div>`;
-  $('#gLogin').onclick = async () => {
+  ['#vuelosApp', '#hospApp', '#gastosApp', '#docsApp'].forEach(sel => { const b = $(sel); if (b) b.innerHTML = `<div class="card login"><p class="eyebrow" style="color:var(--gold)">Datos del viaje</p>
+    <p>Entrá con la cuenta de Google del viaje (la misma para los tres).</p><button class="btn pri gLogin">Entrar con Google</button><div class="err">${esc(msg)}</div></div>`; });
+  $$('.gLogin').forEach(b => b.onclick = () => entrarGoogle());
+}
+async function entrarGoogle() {
+  {
     // (1.0.1) siempre con la ventanita de Google: el "ir y volver" (redirect) no anda cuando la app está en github.io
     const prov = new FB.fs.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
     try { await FB.fs.signInWithPopup(FB.auth, prov); }
@@ -321,18 +561,18 @@ function pantallaLogin(msg = '') {
       if (c === 'auth/unauthorized-domain') { pantallaLogin('Falta agregar ' + location.hostname + ' en Firebase → Authentication → Settings → Dominios autorizados.'); return; }
       pantallaLogin('No se pudo entrar: ' + (c || e.message));
     }
-  };
+  }
 }
 let SUSCRITO = false;
 function arrancar() {
   LISTO = true;
-  if (!SUSCRITO) { SUSCRITO = true; ['gastos', 'pases', 'checklist', 'extras'].forEach(suscribir); }
+  if (!SUSCRITO) { SUSCRITO = true; ['gastos', 'pases', 'checklist', 'extras', 'vuelos', 'hospedajes', 'documentos', 'partes'].forEach(suscribir); sembrar(); }
   pintarQuien(); pintar();
 }
 (async () => {
   if (!nubeConfigurada()) { MODO = 'local'; arrancar(); return; }
   MODO = 'nube';
-  try { await iniciarNube(); } catch (e) { $('#gastosApp').innerHTML = `<div class="card">Sin conexión para entrar por primera vez. Probá de nuevo con internet.</div>`; return; }
+  try { await iniciarNube(); } catch (e) { ['#vuelosApp', '#hospApp', '#gastosApp', '#docsApp'].forEach(x => { if ($(x)) $(x).innerHTML = `<div class="card">Sin conexión para entrar por primera vez. Probá de nuevo con internet.</div>`; }); return; }
   FB.fs.getRedirectResult(FB.auth).catch(e => pantallaLogin('No se pudo entrar: ' + (e.code || e.message)));
   FB.fs.onAuthStateChanged(FB.auth, async u => {
     if (!u) { LISTO = false; pantallaLogin(); return; }
