@@ -1,6 +1,6 @@
 /* EuroTrip 2027 · gastos compartidos entre Rodrigo, Mariana y Matías (Firebase), checklist compartido y "¿quién sos?".
    Las cuentas se llevan POR MONEDA (€, £, US$, $): lo pagado en euros se compensa en euros, etc. Sin tipos de cambio. */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -311,10 +311,16 @@ function pantallaLogin(msg = '') {
   $('#gastosApp').innerHTML = `<div class="card login"><p class="eyebrow" style="color:var(--gold)">Gastos compartidos</p>
     <p>Entrá con la cuenta de Google del viaje (la misma para los tres).</p><button class="btn pri" id="gLogin">Entrar con Google</button><div class="err">${esc(msg)}</div></div>`;
   $('#gLogin').onclick = async () => {
-    const prov = new FB.fs.GoogleAuthProvider();
-    const enApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    try { if (enApp) await FB.fs.signInWithRedirect(FB.auth, prov); else await FB.fs.signInWithPopup(FB.auth, prov); }
-    catch (e) { if (/popup/.test(e.code || '')) await FB.fs.signInWithRedirect(FB.auth, prov); else pantallaLogin('No se pudo entrar: ' + (e.code || e.message)); }
+    // (1.0.1) siempre con la ventanita de Google: el "ir y volver" (redirect) no anda cuando la app está en github.io
+    const prov = new FB.fs.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+    try { await FB.fs.signInWithPopup(FB.auth, prov); }
+    catch (e) {
+      const c = e.code || '';
+      if (c === 'auth/popup-blocked') { pantallaLogin('El navegador bloqueó la ventanita de Google: permití las ventanas emergentes para esta página y tocá de nuevo.'); return; }
+      if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') { pantallaLogin('Se cerró la ventanita antes de terminar. Tocá de nuevo.'); return; }
+      if (c === 'auth/unauthorized-domain') { pantallaLogin('Falta agregar ' + location.hostname + ' en Firebase → Authentication → Settings → Dominios autorizados.'); return; }
+      pantallaLogin('No se pudo entrar: ' + (c || e.message));
+    }
   };
 }
 let SUSCRITO = false;
@@ -327,7 +333,7 @@ function arrancar() {
   if (!nubeConfigurada()) { MODO = 'local'; arrancar(); return; }
   MODO = 'nube';
   try { await iniciarNube(); } catch (e) { $('#gastosApp').innerHTML = `<div class="card">Sin conexión para entrar por primera vez. Probá de nuevo con internet.</div>`; return; }
-  FB.fs.getRedirectResult(FB.auth).catch(() => {});
+  FB.fs.getRedirectResult(FB.auth).catch(e => pantallaLogin('No se pudo entrar: ' + (e.code || e.message)));
   FB.fs.onAuthStateChanged(FB.auth, async u => {
     if (!u) { LISTO = false; pantallaLogin(); return; }
     const ok = (CONFIG.emails || []).map(x => x.toLowerCase());
