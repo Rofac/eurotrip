@@ -1,0 +1,41 @@
+EUROTRIP 2027 · app del viaje (Rodrigo, Mariana y Matías) — versión 1.0.0 (05/12/2026)
+
+QUÉ TIENE
+- Lo mismo que el HTML: Resumen, Reservas, Itinerario, Checklist y Datos útiles.
+- Solapa nueva 💶 GASTOS (compartida entre los tres celulares con Firebase):
+  · "＋ Gasto": monto, moneda (€, £, US$, $), qué fue, categoría, quién pagó, entre quiénes se divide y foto del ticket.
+    La moneda se pone sola según dónde están ese día (en Londres £, en el resto €).
+  · CIERRE DEL DÍA: cuánto se gastó, por categoría, cuánto pagó cada uno y cuánto le tocaba.
+  · TODO EL VIAJE: quién le pasa a quién (la menor cantidad de pases) y el botón "Ya se lo pasó".
+    Las cuentas van POR MONEDA: lo de euros se compensa en euros y lo de libras en libras (sin tipo de cambio).
+  · PAGADO ANTES: vuelos, trenes y hoteles que ya se pagaron divididos entre los tres (sólo informativo).
+- CHECKLIST compartido: lo que tilda uno lo ven los tres, y se pueden agregar cosas.
+- "¿Quién sos?" una sola vez en cada celular (se cambia tocando el nombre arriba).
+- Anda sin señal: lo que se carga sin internet se sube solo cuando vuelve.
+
+PASO A PASO (una sola vez, lo hace Rodrigo desde la compu)
+1. Entrá a https://console.firebase.google.com con la cuenta de Google del viaje.
+2. "Crear un proyecto" → nombre: eurotrip-2027 → sin Google Analytics → Crear.
+3. Menú "Compilación" → "Authentication" → "Comenzar" → pestaña "Sign-in method" → "Google" → Habilitar → elegí el mail → Guardar.
+4. Menú "Compilación" → "Firestore Database" → "Crear base de datos" → "Modo de producción" → región europe-west (o southamerica-east1) → Crear.
+5. Firestore → pestaña "Reglas": borrá todo, pegá el contenido de firestore.rules CAMBIANDO PEGAR_MAIL_DEL_VIAJE@gmail.com
+   por el mail de la cuenta del viaje → "Publicar".
+6. Engranaje ⚙ → "Configuración del proyecto" → abajo "Tus apps" → ícono </> (Web) → nombre "eurotrip" → sin Hosting → Registrar.
+   Te muestra "const firebaseConfig = { apiKey: ..., authDomain: ..., ... }".
+7. Abrí config.js y reemplazá cada PEGAR_AQUI por esos valores. En "emails" poné el mail del viaje.
+8. Subí TODOS los archivos de la carpeta eurotrip a un repositorio de GitHub (ej. "eurotrip") y activá GitHub Pages
+   (Settings → Pages → Branch main → Save). Queda en https://TU-USUARIO.github.io/eurotrip/
+9. MUY IMPORTANTE: Firebase → Authentication → pestaña "Settings" → "Authorized domains" → "Add domain" → TU-USUARIO.github.io
+   (sin eso, "Entrar con Google" da error).
+10. Cada uno abre el link en Chrome (Android) o Safari (iPhone) → "Entrar con Google" con la cuenta del viaje → "¿Quién sos?"
+    → menú del navegador → "Agregar a pantalla de inicio".
+
+MIENTRAS NO ESTÉ CONFIGURADO
+- La app anda en "modo prueba": los gastos quedan sólo en ese celular (sirve para mirarla y probar).
+
+ARCHIVOS
+- index.html (el itinerario, igual que antes), app.js (gastos, checklist, ¿quién sos?), app.css, config.js, firestore.rules,
+  sw.js + manifest.webmanifest + icono-*.png (para instalarla y que abra sin señal).
+
+PARA CAMBIAR EL ITINERARIO O LAS RESERVAS: se edita index.html como antes y se vuelve a subir. Los gastos no se pierden
+(están en Firebase).

@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EuroTrip 2027</title>
+<meta name="theme-color" content="#16324F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EuroTrip">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16324F;
+    --ink-soft:#2C4A66;
+    --paper:#F6F1E4;
+    --paper-alt:#EEE4CE;
+    --card:#FFFDF8;
+    --gold:#B8862F;
+    --gold-soft:#E7CE9B;
+    --stamp:#A23E33;
+    --teal:#5C8A83;
+    --text:#22303A;
+    --muted:#736C5C;
+    --line:#D9CDAE;
+    --radius:14px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:15.5px;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  .app{max-width:720px;margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+
+  /* ---------- HEADER (boarding pass style) ---------- */
+  header.pass{
+    background:linear-gradient(135deg,var(--ink) 0%, var(--ink-soft) 100%);
+    color:#F6F1E4;
+    padding:22px 20px 18px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.pass::after{
+    content:"";
+    position:absolute; right:-40px; top:-40px;
+    width:160px;height:160px;border-radius:50%;
+    background:rgba(255,255,255,0.05);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px; letter-spacing:2.5px; text-transform:uppercase;
+    color:var(--gold-soft); margin:0 0 6px;
+  }
+  h1.title{
+    font-family:'Fraunces',serif; font-weight:700; font-size:32px;
+    margin:0 0 4px; letter-spacing:0.5px;
+  }
+  .dates{
+    font-family:'Fraunces',serif; font-style:italic; font-weight:500;
+    color:var(--gold-soft); font-size:16px; margin:0 0 14px;
+  }
+  .pax{
+    font-size:12.5px; color:#D8D3C4; letter-spacing:0.3px;
+  }
+  .pax b{color:#fff; font-weight:600;}
+  .route-strip{
+    margin-top:14px; padding-top:12px;
+    border-top:1px dashed rgba(255,255,255,0.25);
+    font-family:'IBM Plex Mono',monospace; font-size:11px;
+    color:#C9C2AE; line-height:1.7;
+    display:flex; flex-wrap:wrap; gap:4px 0;
+  }
+  .route-strip span{white-space:nowrap;}
+  .route-strip .arrow{color:var(--gold); margin:0 5px;}
+
+  /* ---------- MAIN CONTENT ---------- */
+  main{flex:1; padding:18px 16px 96px;}
+  .tab-panel{display:none; animation:fade .25s ease;}
+  .tab-panel.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  h2.section-title{
+    font-family:'Fraunces',serif; font-weight:700; font-size:22px;
+    color:var(--ink); margin:4px 0 4px;
+  }
+  p.section-sub{color:var(--muted); font-size:13.5px; margin:0 0 16px;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    margin-bottom:12px;
+    box-shadow:0 1px 2px rgba(22,50,79,0.05);
+  }
+
+  /* ---------- RESUMEN: timeline cards ---------- */
+  .tl-item{
+    display:flex; gap:12px; padding:10px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .tl-item:last-child{border-bottom:none;}
+  .tl-date{
+    flex:0 0 64px; font-family:'IBM Plex Mono',monospace; font-size:11.5px;
+    color:var(--teal); font-weight:600; padding-top:2px;
+  }
+  .tl-body b{display:block; font-size:14.5px; color:var(--ink); margin-bottom:2px;}
+  .tl-body span{font-size:12.5px; color:var(--muted);}
+  .tl-nights{
+    display:inline-block; margin-left:6px; font-size:10.5px;
+    background:var(--paper-alt); color:var(--ink); padding:1px 6px; border-radius:20px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  /* ---------- RESERVAS: boarding pass cards ---------- */
+  .bpass{
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    margin-bottom:18px;
+    overflow:hidden;
+    box-shadow:0 2px 6px rgba(22,50,79,0.08);
+  }
+  .bpass-head{
+    background:var(--ink); color:#fff;
+    padding:10px 16px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px;
+  }
+  .bpass-head .op{font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;}
+  .bpass-code{color:var(--gold-soft); font-weight:600;}
+  .bpass-body{padding:14px 16px 6px;}
+  .bpass-route{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .bpass-city{text-align:left;}
+  .bpass-city .code{font-family:'Fraunces',serif; font-weight:700; font-size:26px; color:var(--ink);}
+  .bpass-city .name{font-size:11px; color:var(--muted);}
+  .bpass-city.right{text-align:right;}
+  .bpass-plane{color:var(--gold); font-size:18px; padding:0 8px;}
+  .bpass-detail{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px 12px;
+    padding:10px 0 12px; border-top:1px dashed var(--line);
+    font-size:12.5px;
+  }
+  .bpass-detail .lbl{color:var(--muted); font-size:10.5px; text-transform:uppercase; letter-spacing:0.5px; display:block;}
+  .bpass-detail .val{color:var(--text); font-weight:600;}
+  .bpass-perf{
+    position:relative; height:0;
+  }
+  .bpass-perf::before, .bpass-perf::after{
+    content:""; position:absolute; top:-9px; width:18px; height:18px;
+    background:var(--paper); border-radius:50%;
+  }
+  .bpass-perf::before{left:-9px;}
+  .bpass-perf::after{right:-9px;}
+  .bpass-note{
+    font-size:12px; color:var(--stamp); background:#F7E9E4; margin:0 16px 14px;
+    padding:8px 10px; border-radius:8px; border:1px solid #EAD0C7;
+  }
+  .bpass-pending{
+    border:1.5px dashed var(--gold); background:#FCF6E9;
+  }
+  .bpass-pending .bpass-head{background:var(--gold);}
+
+  /* ---------- ITINERARIO: accordion ---------- */
+  details.city{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:12px; overflow:hidden;
+  }
+  details.city[open]{box-shadow:0 2px 8px rgba(22,50,79,0.08);}
+  details.city summary{
+    list-style:none; cursor:pointer; padding:14px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+    background:linear-gradient(90deg,var(--paper-alt),var(--card));
+  }
+  details.city summary::-webkit-details-marker{display:none;}
+  .city-name{font-family:'Fraunces',serif; font-weight:700; font-size:17px; color:var(--ink);}
+  .city-when{font-size:11.5px; color:var(--muted); display:block; margin-top:2px; font-weight:400; font-family:'Inter',sans-serif;}
+  .chev{transition:transform .2s; color:var(--gold); font-size:14px;}
+  details.city[open] .chev{transform:rotate(180deg);}
+  .city-content{padding:6px 16px 16px;}
+  .day-block{margin-top:14px;}
+  .day-block:first-child{margin-top:4px;}
+  .day-title{
+    font-size:12px; font-weight:700; color:#fff; background:var(--teal);
+    display:inline-block; padding:3px 10px; border-radius:20px; margin-bottom:8px;
+  }
+  .moment{margin:0 0 5px; font-size:13.8px;}
+  .moment b{color:var(--ink);}
+  .tip-box{
+    font-size:12.5px; background:#EFF4F1; border-left:3px solid var(--teal);
+    padding:8px 10px; margin:10px 0; border-radius:0 8px 8px 0; color:#3C5A52;
+  }
+  .warn-box{
+    font-size:12.5px; background:#F7E9E4; border-left:3px solid var(--stamp);
+    padding:8px 10px; margin:10px 0; border-radius:0 8px 8px 0; color:#7A2E24;
+  }
+  .stay-card{
+    background:var(--ink); color:#F0ECDE; border-radius:10px;
+    padding:12px 14px; margin:2px 0 14px; position:relative; overflow:hidden;
+  }
+  .stay-card::before{
+    content:"🔑"; position:absolute; right:10px; top:10px; font-size:20px; opacity:0.35;
+  }
+  .stay-card .stay-eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--gold-soft); margin:0 0 3px;
+  }
+  .stay-card .stay-name{
+    font-family:'Fraunces',serif; font-weight:700; font-size:17px; margin:0 0 2px; color:#fff;
+  }
+  .stay-card .stay-addr{font-size:11.5px; color:#C9C2AE; margin:0 0 8px;}
+  .stay-card .stay-inout{
+    display:flex; gap:16px; font-size:11.5px; padding-top:8px;
+    border-top:1px dashed rgba(255,255,255,0.2);
+  }
+  .stay-card .stay-inout div span{display:block;}
+  .stay-card .stay-inout .k{color:#9FB3C4; font-size:9.5px; text-transform:uppercase; letter-spacing:0.5px;}
+  .stay-card .stay-inout .v{color:#fff; font-weight:600; margin-top:1px;}
+  .stay-card .stay-extra{font-size:11px; color:#C9C2AE; margin-top:7px;}
+  h4.mini-title{
+    font-family:'Fraunces',serif; font-style:italic; font-weight:600; font-size:15px;
+    color:var(--ink); margin:14px 0 6px;
+  }
+  ul.plain{margin:0 0 4px; padding-left:18px;}
+  ul.plain li{font-size:13.2px; margin-bottom:4px;}
+
+  /* ---------- CHECKLIST ---------- */
+  .check-group{margin-bottom:18px;}
+  .check-group h3{
+    font-family:'Fraunces',serif; font-size:15.5px; color:var(--gold);
+    border-bottom:1px solid var(--line); padding-bottom:5px; margin:0 0 8px;
+  }
+  .check-item{
+    display:flex; align-items:flex-start; gap:10px; padding:7px 2px;
+    border-bottom:1px dotted var(--line);
+    font-size:13.6px;
+  }
+  .check-item:last-child{border-bottom:none;}
+  .check-item input[type=checkbox]{
+    appearance:none; -webkit-appearance:none;
+    width:19px;height:19px; flex:0 0 19px; margin-top:1px;
+    border:1.5px solid var(--teal); border-radius:5px; position:relative; cursor:pointer;
+    background:#fff;
+  }
+  .check-item input[type=checkbox]:checked{background:var(--teal); border-color:var(--teal);}
+  .check-item input[type=checkbox]:checked::after{
+    content:"✓"; color:#fff; font-size:13px; position:absolute; left:3px; top:-1px; font-weight:700;
+  }
+  .check-item label{cursor:pointer;}
+  .check-item input[type=checkbox]:checked + label{color:var(--muted); text-decoration:line-through;}
+
+  /* ---------- DATOS UTILES ---------- */
+  .info-table{width:100%; border-collapse:collapse; font-size:13px; margin-bottom:8px;}
+  .info-table td{padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top;}
+  .info-table td:first-child{font-weight:700; color:var(--ink); width:38%; padding-right:10px;}
+  .pill-row{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;}
+  .pill{
+    background:var(--paper-alt); color:var(--ink); font-size:12px; padding:5px 10px;
+    border-radius:20px; font-family:'IBM Plex Mono',monospace;
+  }
+
+  /* ---------- TAB BAR ---------- */
+  nav.tabbar{
+    position:fixed; bottom:0; left:0; right:0;
+    background:var(--ink);
+    display:flex;
+    padding-bottom:var(--safe-bottom);
+    box-shadow:0 -2px 10px rgba(0,0,0,0.15);
+    z-index:50;
+  }
+  nav.tabbar::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:1px;
+    background:repeating-linear-gradient(90deg, var(--gold) 0 6px, transparent 6px 12px);
+    opacity:0.5;
+  }
+  .tabbar-wrap{max-width:720px; margin:0 auto; display:flex; width:100%;}
+  nav.tabbar button{
+    flex:1; background:none; border:none; color:#9FB3C4;
+    font-family:'Inter',sans-serif; font-size:10.5px; font-weight:600;
+    padding:9px 2px 8px; display:flex; flex-direction:column; align-items:center; gap:3px;
+    cursor:pointer; letter-spacing:0.3px;
+  }
+  nav.tabbar button .ic{font-size:18px;}
+  nav.tabbar button.active{color:var(--gold-soft);}
+  nav.tabbar button.active .ic{transform:translateY(-1px);}
+  nav.tabbar button.active::before{
+    content:""; display:block; width:22px; height:2.5px; background:var(--gold);
+    border-radius:2px; margin-bottom:2px;
+  }
+
+  .footer-note{
+    text-align:center; color:var(--muted); font-size:11.5px; font-style:italic;
+    margin-top:20px; padding-top:14px; border-top:1px dashed var(--line);
+  }
+</style>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="pass">
+    <button class="quien-chip" id="quienChip" hidden></button>
+    <p class="eyebrow">Boarding · Itinerario de viaje</p>
+    <h1 class="title">EuroTrip 2027</h1>
+    <p class="dates">24 de enero — 10 de febrero</p>
+    <p class="pax"><b>Pasajeros:</b> Rodrigo Emanuel Pereyra · Mariana Macarena Alegre · Matías Javier Mrenica</p>
+    <div class="route-strip">
+      <span>RES</span><span class="arrow">✈</span><span>BUE</span><span class="arrow">✈</span><span>BCN</span><span class="arrow">✈</span><span>ROM</span><span class="arrow">🚆</span><span>VCE</span><span class="arrow">✈</span><span>PAR</span><span class="arrow">🚄</span><span>LON</span><span class="arrow">✈</span><span>BCN</span><span class="arrow">✈</span><span>BUE</span><span class="arrow">✈</span><span>RES</span>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===================== TAB: RESUMEN ===================== -->
+    <section id="tab-resumen" class="tab-panel active">
+      <h2 class="section-title">Resumen general</h2>
+      <p class="section-sub">17 días · 6 ciudades · toque el resto de las solapas para el detalle.</p>
+      <div class="card" style="padding:4px 16px;">
+        <div class="tl-item"><div class="tl-date">24 ENE<br>dom</div><div class="tl-body"><b>Resistencia → Buenos Aires</b><span>Vuelo AR1741 · 15:25–16:55</span></div></div>
+        <div class="tl-item"><div class="tl-date">25 ENE<br>lun</div><div class="tl-body"><b>Buenos Aires → Barcelona</b><span>Vuelo LEVEL · 11:55 → 04:25 (llega 26/01)</span></div></div>
+        <div class="tl-item"><div class="tl-date">26–29<br>ENE</div><div class="tl-body"><b>Barcelona (llegada)<span class="tl-nights">3 noches</span></b><span>Sagrada Família, Park Güell, Barrio Gótico</span></div></div>
+        <div class="tl-item"><div class="tl-date">29 ENE<br>vie</div><div class="tl-body"><b>Barcelona → Roma</b><span>Vueling VY6000 · 07:15–09:05</span></div></div>
+        <div class="tl-item"><div class="tl-date">29 ENE–<br>1 FEB</div><div class="tl-body"><b>Roma<span class="tl-nights">3 noches</span></b><span>Coliseo, Vaticano, Trastevere, Trevi</span></div></div>
+        <div class="tl-item"><div class="tl-date">1 FEB<br>lun</div><div class="tl-body"><b>Roma → Venecia</b><span>Italo tren 8924 · 06:50–10:55</span></div></div>
+        <div class="tl-item"><div class="tl-date">1(n)–2<br>FEB</div><div class="tl-body"><b>Venecia<span class="tl-nights">1 noche</span></b><span>San Marcos, góndola, Murano</span></div></div>
+        <div class="tl-item"><div class="tl-date">2 FEB<br>mar</div><div class="tl-body"><b>Venecia → París</b><span>easyJet EJU4950 · 20:00–21:50</span></div></div>
+        <div class="tl-item"><div class="tl-date">2–6<br>FEB</div><div class="tl-body"><b>París<span class="tl-nights">4 noches</span></b><span>Montmartre, Torre Eiffel, Louvre</span></div></div>
+        <div class="tl-item"><div class="tl-date">6 FEB<br>sáb</div><div class="tl-body"><b>París → Londres</b><span>Eurostar · Gare du Nord 07:12 → St Pancras 08:30</span></div></div>
+        <div class="tl-item"><div class="tl-date">6–8<br>FEB</div><div class="tl-body"><b>Londres<span class="tl-nights">2 noches</span></b><span>Tower Bridge, Buckingham, Museo Británico</span></div></div>
+        <div class="tl-item"><div class="tl-date">8 FEB<br>lun</div><div class="tl-body"><b>Londres → Barcelona</b><span>Vueling VY7601 · 09:00–12:10</span></div></div>
+        <div class="tl-item"><div class="tl-date">8–9<br>FEB</div><div class="tl-body"><b>Barcelona (cierre)<span class="tl-nights">1 noche</span></b><span>La Boqueria, Poblenou, compras</span></div></div>
+        <div class="tl-item"><div class="tl-date">10 FEB<br>mié</div><div class="tl-body"><b>Barcelona → Buenos Aires</b><span>Vuelo LEVEL · sale 00:30 (madrugada)</span></div></div>
+        <div class="tl-item"><div class="tl-date">10 FEB<br>mié</div><div class="tl-body"><b>Buenos Aires → Resistencia</b><span>Vuelo AR1744 · 18:15–19:50</span></div></div>
+      </div>
+      <div class="footer-note">Deslizá hacia abajo o usá las solapas de abajo para ver reservas, itinerario, checklist y datos útiles.</div>
+    </section>
+
+    <!-- ===================== TAB: RESERVAS ===================== -->
+    <section id="tab-reservas" class="tab-panel">
+      <h2 class="section-title">Reservas confirmadas</h2>
+      <p class="section-sub">Pasajeros en todos los tramos: Rodrigo · Mariana · Matías.</p>
+
+      <!-- RES -> AEP -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">Aerolíneas Argentinas AR1741</span><span class="bpass-code">FQSIAC</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">RES</div><div class="name">Resistencia</div></div>
+            <div class="bpass-plane">✈</div>
+            <div class="bpass-city right"><div class="code">AEP</div><div class="name">Aeroparque</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Dom 24 ene 2027</span></div>
+            <div><span class="lbl">Horario</span><span class="val">15:25 → 16:55</span></div>
+            <div><span class="lbl">Avión</span><span class="val">Embraer E90</span></div>
+            <div><span class="lbl">Cabina</span><span class="val">Turista</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AEP -> RES -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">Aerolíneas Argentinas AR1744</span><span class="bpass-code">FQSIAC</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">AEP</div><div class="name">Aeroparque</div></div>
+            <div class="bpass-plane">✈</div>
+            <div class="bpass-city right"><div class="code">RES</div><div class="name">Resistencia</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Mié 10 feb 2027</span></div>
+            <div><span class="lbl">Horario</span><span class="val">18:15 → 19:50</span></div>
+            <div><span class="lbl">Avión</span><span class="val">Embraer E90</span></div>
+            <div><span class="lbl">Cabina</span><span class="val">Turista</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUE -> BCN -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">LEVEL</span><span class="bpass-code">J379Y</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">BUE</div><div class="name">Buenos Aires</div></div>
+            <div class="bpass-plane">✈</div>
+            <div class="bpass-city right"><div class="code">BCN</div><div class="name">Barcelona</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Lun 25 ene 2027</span></div>
+            <div><span class="lbl">Horario</span><span class="val">11:55 → 04:25</span></div>
+          </div>
+        </div>
+        <p class="bpass-note">✈ Vuelo overnight — llegan directo el martes 26 muy temprano a Barcelona.</p>
+      </div>
+
+      <!-- BCN -> BUE -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">LEVEL</span><span class="bpass-code">J379Y</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">BCN</div><div class="name">Barcelona</div></div>
+            <div class="bpass-plane">✈</div>
+            <div class="bpass-city right"><div class="code">BUE</div><div class="name">Buenos Aires</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Mar/Mié 9–10 feb</span></div>
+            <div><span class="lbl">Horario</span><span class="val">00:30 → 10:10</span></div>
+          </div>
+        </div>
+        <p class="bpass-note">⚠ Sale pasada la medianoche del 9/02. Hay que estar en el aeropuerto la noche del lunes 9, antes de las 22:00.</p>
+      </div>
+
+      <!-- BCN -> FCO -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">Vueling VY6000</span><span class="bpass-code">PGWTKV</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">BCN</div><div class="name">Barcelona</div></div>
+            <div class="bpass-plane">✈</div>
+            <div class="bpass-city right"><div class="code">FCO</div><div class="name">Roma Fiumicino</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Vie 29 ene 2027</span></div>
+            <div><span class="lbl">Horario</span><span class="val">07:15 → 09:05</span></div>
+            <div><span class="lbl">Tarifa</span><span class="val">Fly Light</span></div>
+            <div><span class="lbl">Tipo</span><span class="val">Directo</span></div>
+          </div>
+        </div>
+        <p class="bpass-note">🔄 Vueling modificó el horario original (07:10→09:00) por este nuevo (07:15→09:05). Solo 5 min de diferencia, sin impacto en el resto del plan.</p>
+      </div>
+
+      <!-- ROMA -> VENECIA pendiente -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">Italo · Treno 8924</span><span class="bpass-code">VKRIFX</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">ROM</div><div class="name">Roma Termini</div></div>
+            <div class="bpass-plane">🚆</div>
+            <div class="bpass-city right"><div class="code">VCE</div><div class="name">Venezia S. Lucia</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Lun 1 feb 2027</span></div>
+            <div><span class="lbl">Horario</span><span class="val">06:50 → 10:55</span></div>
+            <div><span class="lbl">Coche / Asientos</span><span class="val">Coche 7 · asientos 1, 2, 3</span></div>
+            <div><span class="lbl">Ambiente</span><span class="val">Smart</span></div>
+          </div>
+        </div>
+        <p class="bpass-note">🎒 Ambiente Smart: el equipaje debe entrar en 75×53×30 cm. Embarque permitido hasta 2 min antes de la salida. Total pagado: 104,28 € (tarifa Italo Friends).</p>
+      </div>
+
+      <!-- VCE -> ORY -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">easyJet EJU4950</span><span class="bpass-code">KCZ426P</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">VCE</div><div class="name">Venecia Marco Polo</div></div>
+            <div class="bpass-plane">✈</div>
+            <div class="bpass-city right"><div class="code">ORY</div><div class="name">París Orly</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Mar 2 feb 2027</span></div>
+            <div><span class="lbl">Horario</span><span class="val">20:00 → 21:50</span></div>
+            <div><span class="lbl">Equipaje abre</span><span class="val">18:00</span></div>
+            <div><span class="lbl">Equipaje cierra</span><span class="val">19:20</span></div>
+          </div>
+        </div>
+        <p class="bpass-note">✈ Salir hacia el aeropuerto Marco Polo ~17:30. Pago: 133,47€ (Visa).</p>
+      </div>
+
+      <!-- PAR -> LON -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">Eurostar</span><span class="bpass-code">CJ23C4</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">PAR</div><div class="name">Gare du Nord</div></div>
+            <div class="bpass-plane">🚄</div>
+            <div class="bpass-city right"><div class="code">LON</div><div class="name">St Pancras Intl</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Sáb 6 feb 2027</span></div>
+            <div><span class="lbl">Horario</span><span class="val">07:12 → 08:30</span></div>
+            <div><span class="lbl">Duración</span><span class="val">2h 18m</span></div>
+          </div>
+        </div>
+        <p class="bpass-note">🛂 Llegar 45–60 min antes por el control de pasaportes/aduana.</p>
+      </div>
+
+      <!-- LON -> BCN -->
+      <div class="bpass">
+        <div class="bpass-head"><span class="op">Vueling VY7601</span><span class="bpass-code">NM5YMT</span></div>
+        <div class="bpass-body">
+          <div class="bpass-route">
+            <div class="bpass-city"><div class="code">LGW</div><div class="name">Londres Gatwick</div></div>
+            <div class="bpass-plane">✈</div>
+            <div class="bpass-city right"><div class="code">BCN</div><div class="name">Barcelona</div></div>
+          </div>
+          <div class="bpass-perf"></div>
+          <div class="bpass-detail">
+            <div><span class="lbl">Fecha</span><span class="val">Lun 8 feb 2027</span></div>
+            <div><span class="lbl">Horario</span><span class="val">09:00 → 12:10</span></div>
+            <div><span class="lbl">Tarifa</span><span class="val">Fly Light</span></div>
+            <div><span class="lbl">Tipo</span><span class="val">Directo</span></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================== TAB: ITINERARIO ===================== -->
+    <section id="tab-itinerario" class="tab-panel">
+      <h2 class="section-title">Itinerario día a día</h2>
+      <p class="section-sub">Tocá cada ciudad para desplegar el detalle.</p>
+
+      <!-- BARCELONA LLEGADA -->
+      <details class="city" open>
+        <summary><div><div class="city-name">Barcelona (llegada)</div><span class="city-when">Mar 26 – vie 29 enero · 3 noches</span></div><span class="chev">▾</span></summary>
+        <div class="city-content">
+          <div class="tip-box">🏨 Alojamiento en Barcelona: pendiente de agregar — mandá la reserva cuando la tengas.</div>
+          <div class="day-block">
+            <span class="day-title">Día 1 · mar 26/01</span>
+            <p class="moment"><b>Mañana:</b> check-in y descanso, llegan sin dormir desde Buenos Aires.</p>
+            <p class="moment"><b>Tarde:</b> Las Ramblas y Barrio Gótico a pie, sin apuro.</p>
+            <p class="moment"><b>Noche:</b> cena en el barrio de El Born.</p>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 2 · mié 27/01</span>
+            <p class="moment"><b>Mañana:</b> Sagrada Família.</p>
+            <p class="moment"><b>Tarde:</b> Park Güell. Paseo por Gràcia.</p>
+            <p class="moment"><b>Noche:</b> tapas en el Eixample.</p>
+            <div class="tip-box">💡 Reservar Sagrada Família y Park Güell con anticipación en barcelonaturisme.com — se agotan los turnos.</div>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 3 · jue 28/01</span>
+            <p class="moment"><b>Mañana:</b> Casa Batlló o La Pedrera (una de las dos, ambas de Gaudí).</p>
+            <p class="moment"><b>Tarde:</b> Barceloneta y paseo por el puerto.</p>
+            <p class="moment"><b>Noche:</b> libre — última noche en el hotel, checkout viernes temprano para el vuelo de las 07:10.</p>
+          </div>
+          <h4 class="mini-title">Dónde comer</h4>
+          <ul class="plain">
+            <li>Cal Pep (El Born) — tapas de pie, siempre lleno.</li>
+            <li>El Xampanyet (El Born) — bar de cava y tapas clásico.</li>
+            <li>Quimet & Quimet (Poble Sec) — montaditos y conservas.</li>
+            <li>La Boqueria (Las Ramblas) — puestos de comida rápida.</li>
+            <li>Bormuth (Barrio Gótico) — tapas modernas, buen precio.</li>
+          </ul>
+          <h4 class="mini-title">Extra si hay tiempo</h4>
+          <ul class="plain">
+            <li>Bunkers del Carmel — vista panorámica gratis, ideal al atardecer.</li>
+            <li>Mercado de Santa Caterina — techo colorido, menos turístico.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- ROMA -->
+      <details class="city">
+        <summary><div><div class="city-name">Roma</div><span class="city-when">Vie 29 ene – lun 1 feb · 3 noches</span></div><span class="chev">▾</span></summary>
+        <div class="city-content">
+          <div class="stay-card">
+            <p class="stay-eyebrow">Alojamiento</p>
+            <p class="stay-name">Monti First</p>
+            <p class="stay-addr">📍 Via della Consulta, 1b — Habitación triple</p>
+            <div class="stay-inout">
+              <div><span class="k">Llegada</span><span class="v">Vie 29 ene · 14:00</span></div>
+              <div><span class="k">Salida</span><span class="v">Lun 1 feb · 11:00</span></div>
+            </div>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 4 · vie 29/01 (llegada)</span>
+            <p class="moment"><b>Llegada:</b> check-in y descanso.</p>
+            <p class="moment"><b>Tarde:</b> free tour por la zona de Plaza Navona.</p>
+            <p class="moment"><b>Noche:</b> primera pasta romana — cacio e pepe o carbonara, obligatorio.</p>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 5 · sáb 30/01</span>
+            <p class="moment"><b>Mañana:</b> Coliseo + Foro Romano + Palatino.</p>
+            <p class="moment"><b>Tarde:</b> Trastevere, el barrio más pintoresco de Roma.</p>
+            <p class="moment"><b>Noche:</b> Fontana di Trevi de noche (menos gente).</p>
+            <div class="tip-box">💡 Reservar Coliseo + Foro Romano en coopculture.it.</div>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 6 · dom 31/01</span>
+            <p class="moment"><b>06:30:</b> Fontana di Trevi de madrugada, sin multitudes. Desayuno cerca.</p>
+            <p class="moment"><b>Todo el día:</b> Ciudad del Vaticano — Museos Vaticanos, Capilla Sixtina y Basílica de San Pedro.</p>
+            <div class="tip-box">💡 Reservar el Vaticano con MESES de anticipación en museivaticani.va — lo más demandado de Roma.</div>
+          </div>
+          <div class="warn-box">🚆 Checkout lunes 01/02 por la mañana — salen en el Italo 8924 de las 06:50 desde Roma Termini hacia Venecia (llegada 10:55).</div>
+          <h4 class="mini-title">Dónde comer</h4>
+          <ul class="plain">
+            <li>Da Enzo al 29 (Trastevere) — trattoria clásica, conviene ir temprano.</li>
+            <li>Roscioli — carbonara muy reconocida (conviene reservar).</li>
+            <li>Armando al Pantheon — cocina romana tradicional.</li>
+            <li>Pizzarium (cerca del Vaticano) — pizza al taglio para un almuerzo rápido.</li>
+            <li>Giolitti — heladería histórica cerca del Panteón.</li>
+          </ul>
+          <h4 class="mini-title">Extra si hay tiempo</h4>
+          <ul class="plain">
+            <li>Campo de' Fiori — mercado y plaza con mucha vida a la mañana.</li>
+            <li>Castel Sant'Angelo — lindas vistas sobre el Tíber.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- VENECIA -->
+      <details class="city">
+        <summary><div><div class="city-name">Venecia</div><span class="city-when">Lun 1 (noche) – mar 2 febrero · 1 noche</span></div><span class="chev">▾</span></summary>
+        <div class="city-content">
+          <div class="warn-box">🚆 Llegan desde Roma en el Italo 8924, sale 06:50 de Roma Termini y llega 10:55 a Venezia S. Lucia (código VKRIFX, coche 7).</div>
+          <div class="stay-card">
+            <p class="stay-eyebrow">Alojamiento</p>
+            <p class="stay-name">Locanda Casa Querini</p>
+            <p class="stay-addr">📍 Campo San Giovanni Novo 4388, Castello, 30122 Venecia — Doble Familiar, 3 adultos</p>
+            <div class="stay-inout">
+              <div><span class="k">Entrada</span><span class="v">Lun 1 feb · 13:00–14:00</span></div>
+              <div><span class="k">Salida</span><span class="v">Mar 2 feb · 08:00–10:30</span></div>
+            </div>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Noche · lun 01/02 (llegada)</span>
+            <p class="moment"><b>Noche:</b> check-in y primer paseo nocturno por los canales — Venecia de noche es mágica.</p>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 8 · mar 02/02 (día completo)</span>
+            <p class="moment"><b>Mañana temprano:</b> Plaza San Marcos y Basílica (abre 9:30, ir antes para evitar filas).</p>
+            <p class="moment"><b>Mañana:</b> Palacio Ducal.</p>
+            <p class="moment"><b>Tarde:</b> paseo en góndola (~30–40 min) o vaporetto por el Gran Canal.</p>
+            <p class="moment"><b>Tarde:</b> isla de Murano en vaporetto (~15 min), famosa por el vidrio artesanal.</p>
+            <p class="moment"><b>Noche:</b> aperitivo en un bacaro con cicchetti. Probar el risotto al nero di seppia.</p>
+            <div class="tip-box">💡 Reservar el Palacio Ducal en palazzoducale.visitmuve.it.</div>
+          </div>
+          <h4 class="mini-title">Dónde comer</h4>
+          <ul class="plain">
+            <li>All'Arco — cicchetti de pie, muy auténtico.</li>
+            <li>Cantina Do Spade — bacaro clásico cerca de Rialto.</li>
+            <li>Osteria alla Ciurma — buena relación calidad-precio.</li>
+            <li>Gelato Suso — heladería muy bien valorada.</li>
+          </ul>
+          <h4 class="mini-title">Extra si hay tiempo</h4>
+          <ul class="plain">
+            <li>Ponte di Rialto y el mercado de pescado cercano por la mañana.</li>
+            <li>Libreria Acqua Alta — librería con libros apilados en góndolas.</li>
+          </ul>
+          <div class="warn-box">✈ Salir hacia el aeropuerto Marco Polo ~17:30 para el vuelo de las 20:00 a París.</div>
+        </div>
+      </details>
+
+      <!-- PARIS -->
+      <details class="city">
+        <summary><div><div class="city-name">París</div><span class="city-when">Mar 2 – sáb 6 febrero · 4 noches</span></div><span class="chev">▾</span></summary>
+        <div class="city-content">
+          <div class="warn-box">✈ Llegan desde Venecia el martes 02/02 a las 21:50 (Orly). Traslado al hotel y a descansar, ese es el check-in.</div>
+          <div class="stay-card">
+            <p class="stay-eyebrow">Alojamiento</p>
+            <p class="stay-name">Hotel Riviera Opera Cadet</p>
+            <p class="stay-addr">📍 6 Rue de Turgot, Ópera – 9° distrito, 75009 París · ☎ +33 1 48 78 57 24 — Habitación Triple</p>
+            <div class="stay-inout">
+              <div><span class="k">Entrada</span><span class="v">Mar 2 feb · 15:00–00:00</span></div>
+              <div><span class="k">Salida</span><span class="v">Sáb 6 feb · hasta 12:00</span></div>
+            </div>
+            <p class="stay-extra">Reserva Booking.com · ~€463,60 pagados · WiFi gratis, sin parking.</p>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 9 · mar 02/02 (llegada)</span>
+            <p class="moment"><b>Noche:</b> check-in y descanso — llegada tarde desde el aeropuerto de Orly.</p>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 10 · mié 03/02</span>
+            <p class="moment"><b>Mañana:</b> free tour por Montmartre.</p>
+            <p class="moment"><b>Tarde:</b> Sacré-Cœur y vistas panorámicas de París.</p>
+            <p class="moment"><b>Noche:</b> cena en el barrio bohemio de Montmartre.</p>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 11 · jue 04/02</span>
+            <p class="moment"><b>Mañana:</b> Torre Eiffel.</p>
+            <p class="moment"><b>Tarde:</b> Campos Elíseos, Arco de Triunfo y Galería Lafayette.</p>
+            <p class="moment"><b>Noche:</b> la Torre Eiffel iluminada — se enciende cada hora en punto.</p>
+            <div class="tip-box">💡 Reservar la Torre Eiffel en ticket.toureiffel.paris.</div>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 12 · vie 05/02</span>
+            <p class="moment"><b>Mañana:</b> Museo del Louvre (llegar 9 am, mínimo 3–4 hs).</p>
+            <p class="moment"><b>Tarde:</b> Jardines de las Tullerías y paseo por el Sena.</p>
+            <p class="moment"><b>Noche:</b> cena cerca del Sena — despedida de París. Checkout sábado temprano para el Eurostar de las 07:12.</p>
+            <div class="tip-box">💡 Reservar el Louvre en ticketlouvre.fr.</div>
+          </div>
+          <h4 class="mini-title">Dónde comer</h4>
+          <ul class="plain">
+            <li>L'As du Fallafel (Marais) — falafel icónico, cola rápida.</li>
+            <li>Le Consulat (Montmartre) — bistró clásico con encanto.</li>
+            <li>Breizh Café — crêpes y galettes de muy buen nivel.</li>
+            <li>Le Comptoir du Relais (Saint-Germain) — bistró parisino tradicional.</li>
+            <li>Angelina — famosa por su chocolate caliente, cerca del Louvre.</li>
+          </ul>
+          <h4 class="mini-title">Extra si hay tiempo</h4>
+          <ul class="plain">
+            <li>Museo d'Orsay — impresionistas, menos colas que el Louvre.</li>
+            <li>Le Marais — paseo de tarde entre boutiques y cafés.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- LONDRES -->
+      <details class="city">
+        <summary><div><div class="city-name">Londres</div><span class="city-when">Sáb 6 – lun 8 febrero · 2 noches</span></div><span class="chev">▾</span></summary>
+        <div class="city-content">
+          <div class="stay-card">
+            <p class="stay-eyebrow">Alojamiento</p>
+            <p class="stay-name">Morgan Hotel</p>
+            <p class="stay-addr">📍 24 Bloomsbury Street — Habitación triple</p>
+            <div class="stay-inout">
+              <div><span class="k">Llegada</span><span class="v">Sáb 6 feb · 14:00</span></div>
+              <div><span class="k">Salida</span><span class="v">Lun 8 feb · 11:00</span></div>
+            </div>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 12 · sáb 06/02 (llegada AM)</span>
+            <p class="moment"><b>Tarde:</b> Tower Bridge y Torre de Londres (exterior). Paseo por South Bank.</p>
+            <p class="moment"><b>Tarde:</b> London Eye al atardecer.</p>
+            <p class="moment"><b>Noche:</b> cena en Soho o Covent Garden.</p>
+            <div class="tip-box">💡 Londres usa libras esterlinas (£), no euros. Reservar el London Eye en londoneye.com.</div>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 13 · dom 07/02</span>
+            <p class="moment"><b>Mañana:</b> Palacio de Buckingham y St. James's Park.</p>
+            <p class="moment"><b>Mañana:</b> Westminster — Abadía y Parlamento con el Big Ben.</p>
+            <p class="moment"><b>Tarde:</b> Museo Británico (gratis). Trafalgar Square y National Gallery (gratis).</p>
+            <p class="moment"><b>Noche:</b> último pub inglés — despedida de Londres.</p>
+          </div>
+          <h4 class="mini-title">Dónde comer</h4>
+          <ul class="plain">
+            <li>Borough Market — variedad de puestos, ideal para almorzar recorriendo.</li>
+            <li>Dishoom — cocina indo-británica muy popular (puede haber espera).</li>
+            <li>Padella (cerca de Borough Market) — pasta fresca a buen precio.</li>
+            <li>The Churchill Arms — pub clásico con fish & chips, muy fotogénico.</li>
+            <li>Duck & Waffle — cena con vista de la ciudad (reservar con antelación).</li>
+          </ul>
+          <h4 class="mini-title">Extra si hay tiempo</h4>
+          <ul class="plain">
+            <li>Camden Market — mercado alternativo, buena opción de tarde/noche.</li>
+            <li>Notting Hill / Portobello Road — mejor sábado a la mañana.</li>
+          </ul>
+        </div>
+      </details>
+
+      <!-- BARCELONA CIERRE -->
+      <details class="city">
+        <summary><div><div class="city-name">Barcelona (cierre)</div><span class="city-when">Lun 8 – mar 9 febrero · 1 noche</span></div><span class="chev">▾</span></summary>
+        <div class="city-content">
+          <div class="stay-card">
+            <p class="stay-eyebrow">Alojamiento</p>
+            <p class="stay-name">Sercotel Amister Art Hotel</p>
+            <p class="stay-addr">📍 Avinguda de Roma, 93, Eixample, 08029 Barcelona — Doble clásica con cama supletoria, 3 adultos</p>
+            <div class="stay-inout">
+              <div><span class="k">Llegada</span><span class="v">Lun 8 feb · desde 14:00</span></div>
+              <div><span class="k">Salida</span><span class="v">Mar 9 feb · hasta 12:00</span></div>
+            </div>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 14 · lun 08/02</span>
+            <p class="moment"><b>Durante el día:</b> lo que no vieron la primera vez, o simplemente descansar.</p>
+            <p class="moment"><b>Mañana/Tarde:</b> Mercado de La Boqueria en Las Ramblas.</p>
+            <p class="moment"><b>Tarde:</b> Poblenou o playa si el clima acompaña.</p>
+            <p class="moment"><b>Noche:</b> cena de despedida — buenos vinos y patatas bravas.</p>
+          </div>
+          <div class="day-block">
+            <span class="day-title">Día 15 · mar 09/02</span>
+            <p class="moment"><b>Mañana:</b> café tranquilo, compras, souvenirs.</p>
+            <p class="moment"><b>Tarde:</b> check-out y traslado al aeropuerto.</p>
+          </div>
+          <div class="warn-box">⚠ El vuelo Barcelona → Buenos Aires sale el 10/02 pasada la medianoche (00:30). Hay que estar en el aeropuerto antes de las 22:00 del 09/02.</div>
+        </div>
+      </details>
+
+    </section>
+
+    <!-- ===================== TAB: GASTOS (compartido con Firebase) ===================== -->
+    <section id="tab-gastos" class="tab-panel">
+      <div id="gastosApp"><div class="card">Cargando…</div></div>
+    </section>
+
+    <!-- ===================== TAB: CHECKLIST ===================== -->
+    <section id="tab-checklist" class="tab-panel">
+      <h2 class="section-title">Checklist pre-viaje</h2>
+      <p class="section-sub">Tocá para marcar lo que ya está resuelto.</p>
+
+      <div class="check-group">
+        <h3>Documentación</h3>
+        <div class="check-item"><input type="checkbox" id="c1"><label for="c1">Pasaporte de cada uno vigente — mínimo 6 meses de validez desde el regreso.</label></div>
+        <div class="check-item"><input type="checkbox" id="c2"><label for="c2">UK ETA tramitada (OBLIGATORIA para Reino Unido, control estricto desde feb. 2026, ~20 libras por persona).</label></div>
+        <div class="check-item"><input type="checkbox" id="c3"><label for="c3">Revisar estado del ETIAS (Schengen) cerca de la fecha en travel-europe.europa.eu/etias — probablemente aún no obligatorio para ene-feb 2027.</label></div>
+        <div class="check-item"><input type="checkbox" id="c4"><label for="c4">Reservas de vuelos y trenes descargadas (para tener sin señal).</label></div>
+        <div class="check-item"><input type="checkbox" id="c5"><label for="c5">Reservas de alojamiento en cada ciudad, descargadas.</label></div>
+        <div class="check-item"><input type="checkbox" id="c6"><label for="c6">Seguro de viaje / asistencia al viajero contratado.</label></div>
+        <div class="check-item"><input type="checkbox" id="c7"><label for="c7">Copias digitales de pasaporte, tarjetas y reservas.</label></div>
+      </div>
+
+      <div class="check-group">
+        <h3>Dinero y tarjetas</h3>
+        <div class="check-item"><input type="checkbox" id="c8"><label for="c8">Avisar a los bancos/tarjetas el viaje para evitar bloqueos.</label></div>
+        <div class="check-item"><input type="checkbox" id="c9"><label for="c9">Llevar al menos 2 medios de pago distintos por persona.</label></div>
+        <div class="check-item"><input type="checkbox" id="c10"><label for="c10">Cambiar algo de efectivo en euros.</label></div>
+        <div class="check-item"><input type="checkbox" id="c11"><label for="c11">Llevar/cambiar libras esterlinas para Londres.</label></div>
+        <div class="check-item"><input type="checkbox" id="c12"><label for="c12">Revisar comisiones por uso de tarjeta en el exterior.</label></div>
+      </div>
+
+      <div class="check-group">
+        <h3>Salud</h3>
+        <div class="check-item"><input type="checkbox" id="c13"><label for="c13">Botiquín básico: analgésicos, antidiarreicos, curitas.</label></div>
+        <div class="check-item"><input type="checkbox" id="c14"><label for="c14">Vacunas de rutina al día.</label></div>
+        <div class="check-item"><input type="checkbox" id="c15"><label for="c15">Copia de recetas médicas si alguien viaja con medicación.</label></div>
+      </div>
+
+      <div class="check-group">
+        <h3>Equipaje y tecnología</h3>
+        <div class="check-item"><input type="checkbox" id="c16"><label for="c16">Revisar franquicia de equipaje — Vueling/easyJet suelen ser Fly Light sin bodega.</label></div>
+        <div class="check-item"><input type="checkbox" id="c17"><label for="c17">Adaptador de enchufe europeo (tipo C/F) + adaptador aparte para Reino Unido (tipo G).</label></div>
+        <div class="check-item"><input type="checkbox" id="c18"><label for="c18">Power bank y cargadores.</label></div>
+        <div class="check-item"><input type="checkbox" id="c19"><label for="c19">Chip/eSIM con datos internacionales.</label></div>
+        <div class="check-item"><input type="checkbox" id="c20"><label for="c20">Mapas offline descargados por ciudad.</label></div>
+      </div>
+
+      <div class="check-group">
+        <h3>Reservas de lugares (hacer ANTES)</h3>
+        <div class="check-item"><input type="checkbox" id="c21"><label for="c21">Sagrada Família y Park Güell — barcelonaturisme.com</label></div>
+        <div class="check-item"><input type="checkbox" id="c22"><label for="c22">Coliseo + Foro Romano — coopculture.it</label></div>
+        <div class="check-item"><input type="checkbox" id="c23"><label for="c23">Museos Vaticanos — museivaticani.va (¡la más urgente!)</label></div>
+        <div class="check-item"><input type="checkbox" id="c24"><label for="c24">Palacio Ducal (Venecia) — palazzoducale.visitmuve.it</label></div>
+        <div class="check-item"><input type="checkbox" id="c25"><label for="c25">Torre Eiffel — ticket.toureiffel.paris</label></div>
+        <div class="check-item"><input type="checkbox" id="c26"><label for="c26">Museo del Louvre — ticketlouvre.fr</label></div>
+        <div class="check-item"><input type="checkbox" id="c27"><label for="c27">London Eye — londoneye.com</label></div>
+        <div class="check-item"><input type="checkbox" id="c28" checked><label for="c28">Tren Roma → Venecia — reservado ✅ (Italo VKRIFX)</label></div>
+      </div>
+
+      <div class="check-group" id="checkExtras"></div>
+
+      <div class="check-group">
+        <h3>Últimos días antes de salir</h3>
+        <div class="check-item"><input type="checkbox" id="c29"><label for="c29">Check-in online de cada vuelo apenas se habilite.</label></div>
+        <div class="check-item"><input type="checkbox" id="c30"><label for="c30">Confirmar traslados a Resistencia y Aeroparque.</label></div>
+        <div class="check-item"><input type="checkbox" id="c31"><label for="c31">Avisar a algún familiar el itinerario completo.</label></div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB: DATOS ÚTILES ===================== -->
+    <section id="tab-datos" class="tab-panel">
+      <h2 class="section-title">Datos útiles</h2>
+
+      <h4 class="mini-title">Monedas</h4>
+      <table class="info-table">
+        <tr><td>España, Italia, Francia</td><td>Euro (€)</td></tr>
+        <tr><td>Reino Unido</td><td>Libra esterlina (£) — no se usa el euro</td></tr>
+        <tr><td>Argentina</td><td>Peso argentino ($)</td></tr>
+      </table>
+
+      <h4 class="mini-title">Enchufes</h4>
+      <table class="info-table">
+        <tr><td>España, Italia, Francia</td><td>Tipo C/F (redondo, 2 clavijas) — 230V</td></tr>
+        <tr><td>Reino Unido</td><td>Tipo G (rectangular, 3 clavijas) — 230V, distinto al resto de Europa</td></tr>
+      </table>
+
+      <h4 class="mini-title">Requisitos de entrada</h4>
+      <table class="info-table">
+        <tr><td>Schengen (ESP/ITA/FRA)</td><td>Pasaporte válido. ETIAS en transición hacia fin de 2026, obligatorio recién sept. 2027 — probablemente no aplica para este viaje, pero conviene chequear antes de salir.</td></tr>
+        <tr><td>Reino Unido</td><td>UK ETA obligatoria y con control estricto desde el 25/02/2026. Tramitarla con anticipación.</td></tr>
+      </table>
+
+      <h4 class="mini-title">Clima esperado (fines de enero / inicios de feb)</h4>
+      <table class="info-table">
+        <tr><td>Barcelona</td><td>8–14°C aprox. Abrigo liviano + impermeable.</td></tr>
+        <tr><td>Roma</td><td>6–13°C aprox. Puede llover.</td></tr>
+        <tr><td>Venecia</td><td>2–8°C aprox. Posible niebla o "acqua alta" — calzado impermeable.</td></tr>
+        <tr><td>París</td><td>2–8°C aprox. Abrigo, bufanda y guantes.</td></tr>
+        <tr><td>Londres</td><td>3–9°C aprox. Paraguas o campera con capucha.</td></tr>
+      </table>
+
+      <h4 class="mini-title">Apps recomendadas</h4>
+      <div class="pill-row">
+        <span class="pill">Google Maps offline</span>
+        <span class="pill">Citymapper</span>
+        <span class="pill">Trenitalia/Italo</span>
+        <span class="pill">XE Currency</span>
+        <span class="pill">Google Translate offline</span>
+        <span class="pill">Apps de cada aerolínea</span>
+      </div>
+
+      <h4 class="mini-title">Propinas</h4>
+      <p style="font-size:13.2px;">España e Italia: no obligatorio, 5–10% si se quiere. Francia: el servicio suele estar incluido ("service compris"). Reino Unido: 10–12,5% habitual si no está ya en la cuenta (revisar "service charge").</p>
+
+      <h4 class="mini-title">Emergencias</h4>
+      <table class="info-table">
+        <tr><td>Toda la UE</td><td>112</td></tr>
+        <tr><td>Reino Unido</td><td>999 (también funciona 112)</td></tr>
+      </table>
+
+      <h4 class="mini-title">Transporte por ciudad</h4>
+      <ul class="plain">
+        <li>Barcelona: T-Casual o Hola BCN.</li>
+        <li>Roma: Roma Pass o billetes sueltos ATAC.</li>
+        <li>Venecia: a pie + vaporetto.</li>
+        <li>París: carnet de tickets o Navigo Easy.</li>
+        <li>Londres: contactless del banco u Oyster Card.</li>
+      </ul>
+
+      <div class="footer-note">¡Buen viaje! ✈ — Todos los transportes ya están reservados. Solo falta sumar el alojamiento en Barcelona.</div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <div class="tabbar-wrap">
+      <button class="active" data-tab="resumen"><span class="ic">🧭</span>Resumen</button>
+      <button data-tab="reservas"><span class="ic">🎫</span>Reservas</button>
+      <button data-tab="itinerario"><span class="ic">🗺️</span>Itinerario</button>
+      <button data-tab="gastos"><span class="ic">💶</span>Gastos</button>
+      <button data-tab="checklist"><span class="ic">✅</span>Checklist</button>
+      <button data-tab="datos"><span class="ic">ℹ️</span>Datos</button>
+    </div>
+  </nav>
+
+</div>
+
+<div id="modal" class="modal" hidden><div class="mcaja"><div class="mcab"><b id="mTit"></b><button class="mx" id="mX" type="button">✕</button></div><div id="mCuerpo"></div><div class="mpie" id="mPie"></div></div></div>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
